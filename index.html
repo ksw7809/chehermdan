@@ -33,7 +33,7 @@
       --nav-height: 58px;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       -webkit-font-smoothing: antialiased;
@@ -1006,13 +1006,14 @@
         return Number(n || 0).toLocaleString("ko-KR") + "원";
       }
 
-      function escapeHtml(str) {
+    function escapeHtml(str) {
+        var amp = String.fromCharCode(38);
         return String(str == null ? "" : str)
-          .replace(/&/g, "&")
-          .replace(/</g, "<")
-          .replace(/>/g, ">")
-          .replace(/"/g, """)
-          .replace(/'/g, "'");
+          .replace(/&/g, amp + "amp;")
+          .replace(/</g, amp + "lt;")
+          .replace(/>/g, amp + "gt;")
+          .replace(/"/g, amp + "quot;")
+          .replace(/'/g, amp + "#39;");
       }
 
       function safeUrl(raw) {
