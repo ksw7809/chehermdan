@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="체험단달력" />
   <meta name="theme-color" content="#FFFFFF" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF8A7A'/%3E%3Crect x='14' y='18' width='36' height='32' rx='6' fill='%23FFFFFF'/%3E%3Crect x='14' y='18' width='36' height='10' rx='4' fill='%23FFB74D'/%3E%3C/svg%3E" />
   <title>블로그 체험단 캘린더</title>
   <style>
     :root {
@@ -48,12 +50,7 @@
       height: 100%;
     }
 
-    /* 아이폰 입력창 자동 확대 방지 (16px 고정) */
-    input, select, textarea, button {
-      font-family: inherit;
-      font-size: 16px;
-    }
-
+    input, select, textarea, button { font-family: inherit; font-size: 16px; }
     input[type="date"], input[type="time"] {
       -webkit-appearance: none;
       appearance: none;
@@ -72,7 +69,6 @@
       padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px);
     }
 
-    /* 상단 헤더 */
     .top-header {
       position: sticky;
       top: 0;
@@ -86,20 +82,7 @@
       align-items: center;
       justify-content: space-between;
     }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .app-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.4px;
-      margin: 0;
-    }
-
+    .app-title { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; margin: 0; }
     .sync-badge {
       display: inline-flex;
       align-items: center;
@@ -108,45 +91,21 @@
       font-weight: 600;
       color: var(--text-muted);
       background: var(--bg);
-      padding: 4px 8px;
+      padding: 5px 9px;
       border-radius: 999px;
       border: none;
       cursor: pointer;
     }
-
-    .sync-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #CBD5E1;
-    }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #CBD5E1; }
     .sync-dot.synced { background: var(--green); }
     .sync-dot.syncing { background: var(--blue); animation: pulse 1s infinite; }
     .sync-dot.error { background: var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
-    }
+    .tab-view { display: none; flex: 1; padding: 12px 14px 24px; }
+    .tab-view.active { display: block; }
 
-    /* 탭 컨텐츠 */
-    .tab-view {
-      display: none;
-      flex: 1;
-      padding: 12px 14px 24px;
-    }
-    .tab-view.active {
-      display: block;
-    }
-
-    /* 상단 1줄 요약 칩 바 */
-    .summary-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
+    .summary-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .summary-chip {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -159,23 +118,11 @@
       transition: transform 0.1s;
     }
     .summary-chip:active { transform: scale(0.98); }
-
-    .summary-chip .label {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .summary-chip .count {
-      font-size: 15px;
-      font-weight: 800;
-    }
+    .summary-chip .label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+    .summary-chip .count { font-size: 15px; font-weight: 800; }
     .summary-chip.pending .count { color: #D97706; }
     .summary-chip.urgent .count { color: var(--red); }
 
-    /* 달력 카드 (화면 중앙 비중 확보) */
     .calendar-card {
       background: var(--surface);
       border-radius: 18px;
@@ -185,28 +132,9 @@
       user-select: none;
       -webkit-user-select: none;
     }
-
-    .cal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 6px 12px;
-    }
-
-    .cal-month-nav {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .cal-month-title {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
-      min-width: 102px;
-      text-align: center;
-    }
-
+    .cal-header { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 12px; }
+    .cal-month-nav { display: flex; align-items: center; gap: 10px; }
+    .cal-month-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; min-width: 102px; text-align: center; }
     .icon-btn {
       width: 32px;
       height: 32px;
@@ -222,7 +150,6 @@
       cursor: pointer;
     }
     .icon-btn:active { background: #E5E8EB; }
-
     .today-btn {
       border: none;
       background: var(--blue-bg);
@@ -246,13 +173,7 @@
     .cal-weekdays div:first-child { color: var(--red); }
     .cal-weekdays div:last-child { color: var(--blue); }
 
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 2px;
-      touch-action: pan-y;
-    }
-
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; touch-action: pan-y; }
     .cal-cell {
       min-height: 74px;
       border-radius: 10px;
@@ -266,11 +187,7 @@
       overflow: hidden;
     }
     .cal-cell.other-month { opacity: 0.3; }
-    .cal-cell.selected {
-      background: #F4F9FF;
-      border-color: var(--blue);
-    }
-
+    .cal-cell.selected { background: #F4F9FF; border-color: var(--blue); }
     .cal-day-num {
       font-size: 12px;
       font-weight: 700;
@@ -283,11 +200,7 @@
     }
     .cal-cell.sun .cal-day-num { color: var(--red); }
     .cal-cell.sat .cal-day-num { color: var(--blue); }
-    .cal-cell.today .cal-day-num {
-      background: var(--text-primary);
-      color: #FFFFFF !important;
-    }
-
+    .cal-cell.today .cal-day-num { background: var(--text-primary); color: #FFFFFF !important; }
     .cal-badge {
       font-size: 10px;
       font-weight: 700;
@@ -300,91 +213,33 @@
     }
     .cal-badge.visit { background: var(--blue-bg); color: var(--blue); }
     .cal-badge.due { background: var(--red-bg); color: var(--red); }
-    .cal-badge.done {
-      background: #F2F4F6;
-      color: #9CA3AF;
-      text-decoration: line-through;
-    }
-    .cal-more {
-      font-size: 9px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-align: center;
-    }
+    .cal-badge.done { background: #F2F4F6; color: #9CA3AF; text-decoration: line-through; }
+    .cal-more { font-size: 9px; font-weight: 700; color: var(--text-muted); text-align: center; }
 
-    /* 선택 날짜 상세 영역 */
-    .section-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin: 4px 4px 8px;
-    }
-    .section-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--text-primary);
-    }
-    .section-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
+    .section-title-row { display: flex; align-items: center; justify-content: space-between; margin: 4px 4px 8px; }
+    .section-title { font-size: 15px; font-weight: 800; }
+    .section-sub { font-size: 12px; color: var(--text-muted); font-weight: 600; }
 
-    /* 일정 카드 */
     .item-card {
       background: var(--surface);
       border-radius: 16px;
       padding: 14px;
       margin-bottom: 10px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-      border: 1px solid rgba(0,0,0,0.03);
+      border: 1px solid rgba(0, 0, 0, 0.03);
     }
-    .item-card.completed {
-      opacity: 0.72;
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .tag-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 5px;
-    }
-
-    .pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-    }
+    .item-card.completed { opacity: 0.72; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+    .pill { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; display: inline-flex; align-items: center; }
     .pill.platform { background: #F2F4F6; color: var(--text-secondary); }
     .pill.status-pending { background: var(--orange-bg); color: #B45309; }
     .pill.status-booked { background: var(--blue-bg); color: var(--blue); }
     .pill.status-visited { background: var(--red-bg); color: var(--red); }
     .pill.status-done { background: var(--green-bg); color: var(--green); }
     .pill.dday { background: #FFF0F1; color: var(--red); }
-
-    .store-name {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-primary);
-      margin: 0;
-      letter-spacing: -0.3px;
-    }
-    .item-card.completed .store-name {
-      text-decoration: line-through;
-      color: var(--text-muted);
-    }
-
+    .store-name { font-size: 16px; font-weight: 800; margin: 0; letter-spacing: -0.3px; word-break: break-word; }
+    .item-card.completed .store-name { text-decoration: line-through; color: var(--text-muted); }
     .edit-btn {
       border: none;
       background: var(--bg);
@@ -396,16 +251,7 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-
-    .card-meta {
-      font-size: 13px;
-      color: var(--text-secondary);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 10px;
-    }
-
+    .card-meta { font-size: 13px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     .card-memo {
       background: #F9FAFB;
       border-radius: 10px;
@@ -416,7 +262,6 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
-
     .card-link {
       display: inline-flex;
       align-items: center;
@@ -427,12 +272,7 @@
       text-decoration: none;
       margin-bottom: 10px;
     }
-
-    .card-actions {
-      display: flex;
-      gap: 8px;
-    }
-
+    .card-actions { display: flex; gap: 8px; }
     .action-btn {
       flex: 1;
       border: none;
@@ -449,7 +289,6 @@
     .action-btn.green { background: var(--green); color: #FFF; }
     .action-btn.ghost { background: var(--bg); color: var(--text-secondary); }
 
-    /* 빈 화면 */
     .empty-box {
       background: var(--surface);
       border-radius: 16px;
@@ -459,21 +298,12 @@
       font-size: 14px;
       line-height: 1.5;
     }
-    .empty-box strong {
-      display: block;
-      color: var(--text-secondary);
-      font-size: 15px;
-      margin-bottom: 4px;
-    }
+    .empty-box strong { display: block; color: var(--text-secondary); font-size: 15px; margin-bottom: 4px; }
 
-    /* 목록 탭 필터 & 검색 */
-    .search-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
     .search-input {
       flex: 1;
+      min-width: 0;
       border: 1px solid var(--border);
       background: var(--surface);
       border-radius: 12px;
@@ -489,16 +319,8 @@
       font-weight: 600;
       font-size: 14px;
     }
-
-    .filter-scroll {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 10px;
-      scrollbar-width: none;
-    }
+    .filter-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
     .filter-scroll::-webkit-scrollbar { display: none; }
-
     .filter-chip {
       border: 1px solid var(--border);
       background: var(--surface);
@@ -510,13 +332,8 @@
       white-space: nowrap;
       cursor: pointer;
     }
-    .filter-chip.active {
-      background: var(--text-primary);
-      color: #FFFFFF;
-      border-color: var(--text-primary);
-    }
+    .filter-chip.active { background: var(--text-primary); color: #FFFFFF; border-color: var(--text-primary); }
 
-    /* 통계 탭 */
     .seg-control {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -535,40 +352,19 @@
       color: var(--text-secondary);
       cursor: pointer;
     }
-    .seg-btn.active {
-      background: var(--surface);
-      color: var(--text-primary);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
+    .seg-btn.active { background: var(--surface); color: var(--text-primary); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+    .period-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 12px; }
+    .period-title { font-size: 16px; font-weight: 800; min-width: 110px; text-align: center; }
 
-    .period-nav {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      margin-bottom: 12px;
-    }
-    .period-title {
-      font-size: 16px;
-      font-weight: 800;
-      min-width: 110px;
-      text-align: center;
-    }
-
-    .stat-hero {
+    .stat-hero, .stat-card, .setting-card {
       background: var(--surface);
       border-radius: 18px;
-      padding: 18px;
+      padding: 16px;
       margin-bottom: 12px;
     }
+    .stat-hero { padding: 18px; }
     .stat-hero .sub { font-size: 13px; color: var(--text-muted); font-weight: 600; }
-    .stat-hero .amount {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--text-primary);
-      margin: 4px 0 14px;
-      letter-spacing: -0.6px;
-    }
+    .stat-hero .amount { font-size: 28px; font-weight: 800; margin: 4px 0 14px; letter-spacing: -0.6px; }
     .stat-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -578,27 +374,9 @@
     }
     .stat-mini .k { font-size: 12px; color: var(--text-muted); font-weight: 600; }
     .stat-mini .v { font-size: 16px; font-weight: 800; margin-top: 3px; }
+    .stat-card h3, .setting-card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; }
 
-    .stat-card {
-      background: var(--surface);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .stat-card h3 {
-      margin: 0 0 14px;
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    /* 막대 그래프 (월별/연도별) */
-    .bar-chart {
-      display: flex;
-      align-items: flex-end;
-      gap: 6px;
-      height: 150px;
-      padding-top: 18px;
-    }
+    .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 12px; }
     .bar-col {
       flex: 1;
       height: 100%;
@@ -609,71 +387,34 @@
       gap: 5px;
       min-width: 0;
     }
-    .bar-val {
-      font-size: 9px;
-      font-weight: 700;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
+    .bar-val { font-size: 9px; font-weight: 700; color: var(--text-muted); white-space: nowrap; min-height: 11px; }
     .bar-track {
+      position: relative;
       width: 100%;
       max-width: 24px;
       flex: 1;
+      min-height: 0;
       background: #F2F4F6;
       border-radius: 6px;
-      display: flex;
-      align-items: flex-end;
       overflow: hidden;
     }
     .bar-fill {
-      width: 100%;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
       background: var(--blue);
       border-radius: 6px;
-      min-height: 2px;
       transition: height 0.3s;
     }
-    .bar-label {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-secondary);
-    }
+    .bar-label { font-size: 10px; font-weight: 700; color: var(--text-secondary); }
 
-    /* 플랫폼 비중 */
-    .plat-row {
-      margin-bottom: 11px;
-    }
+    .plat-row { margin-bottom: 11px; }
     .plat-row:last-child { margin-bottom: 0; }
-    .plat-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 5px;
-    }
-    .plat-bar-bg {
-      height: 8px;
-      background: #F2F4F6;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .plat-bar-fill {
-      height: 100%;
-      background: var(--blue);
-      border-radius: 999px;
-    }
+    .plat-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .plat-bar-bg { height: 8px; background: #F2F4F6; border-radius: 999px; overflow: hidden; }
+    .plat-bar-fill { height: 100%; background: var(--blue); border-radius: 999px; }
 
-    /* 설정 탭 */
-    .setting-card {
-      background: var(--surface);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .setting-card h3 {
-      margin: 0 0 12px;
-      font-size: 15px;
-      font-weight: 800;
-    }
     .setting-row {
       display: flex;
       align-items: center;
@@ -687,12 +428,7 @@
     .setting-label { font-size: 14px; font-weight: 700; }
     .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    .chip-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-bottom: 12px;
-    }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
     .manage-chip {
       display: inline-flex;
       align-items: center;
@@ -716,12 +452,10 @@
       cursor: pointer;
     }
 
-    .inline-form {
-      display: flex;
-      gap: 8px;
-    }
+    .inline-form { display: flex; gap: 8px; }
     .inline-form input {
       flex: 1;
+      min-width: 0;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
@@ -739,23 +473,9 @@
       white-space: nowrap;
     }
 
-    /* 토글 스위치 */
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 48px;
-      height: 28px;
-      flex-shrink: 0;
-    }
+    .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background: #D1D6DB;
-      border-radius: 999px;
-      transition: 0.2s;
-    }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #D1D6DB; border-radius: 999px; transition: 0.2s; }
     .slider:before {
       content: "";
       position: absolute;
@@ -766,12 +486,11 @@
       background: #FFF;
       border-radius: 50%;
       transition: 0.2s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     }
     .switch input:checked + .slider { background: var(--blue); }
     .switch input:checked + .slider:before { transform: translateX(20px); }
 
-    /* 플로팅 + 버튼 */
     .fab {
       position: fixed;
       right: max(18px, calc(50% - 222px));
@@ -783,7 +502,6 @@
       background: var(--blue);
       color: #FFF;
       font-size: 28px;
-      font-weight: 400;
       box-shadow: 0 6px 18px rgba(49, 130, 246, 0.38);
       display: flex;
       align-items: center;
@@ -793,7 +511,6 @@
     }
     .fab:active { transform: scale(0.94); }
 
-    /* 하단 4탭 네비게이션 (iOS Safe Area 대응) */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -810,7 +527,6 @@
       padding: 6px 0 calc(var(--safe-bottom) + 6px);
       z-index: 45;
     }
-
     .nav-item {
       border: none;
       background: transparent;
@@ -828,7 +544,6 @@
     .nav-item.active { color: var(--text-primary); }
     .nav-item svg { width: 22px; height: 22px; stroke-width: 2; }
 
-    /* 모달 / 바텀시트 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -839,7 +554,6 @@
       justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
-
     .modal-sheet {
       width: 100%;
       max-width: 480px;
@@ -850,22 +564,9 @@
       padding: 20px 18px calc(var(--safe-bottom) + 20px);
       animation: slideUp 0.2s ease-out;
     }
-    @keyframes slideUp {
-      from { transform: translateY(40px); opacity: 0.7; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-    .modal-title {
-      font-size: 18px;
-      font-weight: 800;
-      margin: 0;
-    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0.7; } to { transform: translateY(0); opacity: 1; } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-title { font-size: 18px; font-weight: 800; margin: 0; }
     .close-btn {
       border: none;
       background: var(--bg);
@@ -878,15 +579,10 @@
     }
 
     .form-group { margin-bottom: 14px; }
-    .form-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
+    .form-label { display: block; font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
     .form-input, .form-textarea {
       width: 100%;
+      min-width: 0;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
@@ -894,23 +590,12 @@
       color: var(--text-primary);
       outline: none;
     }
-    .form-input:focus, .form-textarea:focus {
-      border-color: var(--blue);
-      background: #FFF;
-    }
+    .form-input:focus, .form-textarea:focus { border-color: var(--blue); background: #FFF; }
     .form-textarea { min-height: 76px; resize: vertical; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-row-2 > div { min-width: 0; }
 
-    .form-row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .plat-select-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .plat-select-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
     .plat-opt {
       border: 1px solid var(--border);
       background: #FFF;
@@ -921,28 +606,20 @@
       border-radius: 10px;
       cursor: pointer;
     }
-    .plat-opt.active {
-      background: var(--blue-bg);
-      color: var(--blue);
-      border-color: var(--blue);
-    }
+    .plat-opt.active { background: var(--blue-bg); color: var(--blue); border-color: var(--blue); }
 
     .toggle-box {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       background: #F9FAFB;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 14px;
     }
-
-    .modal-footer {
-      display: flex;
-      gap: 8px;
-      margin-top: 18px;
-    }
+    .modal-footer { display: flex; gap: 8px; margin-top: 18px; }
     .btn-danger {
       background: var(--red-bg);
       color: var(--red);
@@ -980,26 +657,19 @@
       z-index: 200;
       white-space: nowrap;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- 상단 헤더 -->
     <header class="top-header">
-      <div class="header-left">
-        <h1 class="app-title">체험단 캘린더</h1>
-      </div>
+      <h1 class="app-title">체험단 캘린더</h1>
       <button class="sync-badge" id="syncBadgeBtn" type="button">
         <span class="sync-dot" id="syncDot"></span>
         <span id="syncText">동기화 미설정</span>
       </button>
     </header>
 
-    <!-- 1. 달력 탭 -->
     <section id="tab-calendar" class="tab-view active">
       <div class="summary-bar">
         <div class="summary-chip pending" id="chipPending">
@@ -1034,7 +704,6 @@
       <div id="dayDetailList"></div>
     </section>
 
-    <!-- 2. 목록 탭 -->
     <section id="tab-list" class="tab-view">
       <div class="search-row">
         <input type="text" id="searchInput" class="search-input" placeholder="상호명 또는 플랫폼 검색" />
@@ -1047,7 +716,6 @@
       <div id="allItemList"></div>
     </section>
 
-    <!-- 3. 통계 탭 -->
     <section id="tab-stats" class="tab-view">
       <div class="seg-control">
         <button class="seg-btn active" data-mode="month" type="button">월간</button>
@@ -1062,7 +730,6 @@
       <div id="statsContent"></div>
     </section>
 
-    <!-- 4. 설정 탭 -->
     <section id="tab-settings" class="tab-view">
       <div class="setting-card">
         <h3>☁️ 아이폰 클라우드 자동 백업</h3>
@@ -1132,10 +799,8 @@
       </div>
     </section>
 
-    <!-- 플로팅 추가 버튼 -->
     <button class="fab" id="fabAddBtn" type="button" aria-label="일정 추가">+</button>
 
-    <!-- 하단 4탭 바 -->
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="calendar" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -1156,7 +821,6 @@
     </nav>
   </div>
 
-  <!-- 일정 등록/수정 모달 -->
   <div class="modal-backdrop" id="itemModal">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -1219,7 +883,6 @@
     </div>
   </div>
 
-  <!-- 예약 확정 미니 모달 -->
   <div class="modal-backdrop" id="bookModal">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -1246,7 +909,6 @@
     </div>
   </div>
 
-  <!-- 클라우드 동기화 코드 모달 -->
   <div class="modal-backdrop" id="syncModal">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -1254,7 +916,7 @@
         <button class="close-btn" id="closeSyncModal" type="button">×</button>
       </div>
       <p style="margin:0 0 14px; font-size:13px; color:var(--text-secondary); line-height:1.5;">
-        아이폰에서 7일 이상 접속하지 않아도 일정이 사라지지 않도록 자동 백업합니다.<br/>
+        아이폰에서 7일 이상 접속하지 않아도 일정이 사라지지 않도록 자동 백업합니다.<br />
         <strong>나만 아는 전용 코드(4자 이상)</strong>를 입력해 주세요. 나중에 폰을 바꿔도 같은 코드를 넣으면 그대로 복구됩니다.
       </p>
       <form id="syncForm">
@@ -1271,1006 +933,1057 @@
 
   <div class="toast" id="toast"></div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  <script>
+    (function () {
+      "use strict";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCjijHr4Ik4ZUqM46eyJipDCmioFFwbV7c",
-      authDomain: "chehermdan.firebaseapp.com",
-      projectId: "chehermdan",
-      storageBucket: "chehermdan.firebasestorage.app",
-      messagingSenderId: "729524524779",
-      appId: "1:729524524779:web:66fea6b21e9f1ea2a550ae"
-    };
+      var firebaseConfig = {
+        apiKey: "AIzaSyCjijHr4Ik4ZUqM46eyJipDCmioFFwbV7c",
+        authDomain: "chehermdan.firebaseapp.com",
+        projectId: "chehermdan",
+        storageBucket: "chehermdan.firebasestorage.app",
+        messagingSenderId: "729524524779",
+        appId: "1:729524524779:web:66fea6b21e9f1ea2a550ae"
+      };
 
-    const fbApp = initializeApp(firebaseConfig);
-    const db = getFirestore(fbApp);
+      var STORAGE_KEY = "blog_exp_cal_v2";
+      var SYNC_CODE_KEY = "blog_exp_sync_code_v2";
+      var DEFAULT_PLATFORMS = ["레뷰", "리뷰노트", "강남맛집", "디너의여왕", "미블", "기타"];
 
-    const STORAGE_KEY = "blog_exp_cal_v2";
-    const SYNC_CODE_KEY = "blog_exp_sync_code_v2";
-    const DEFAULT_PLATFORMS = ["레뷰", "리뷰노트", "강남맛집", "디너의여왕", "미블", "기타"];
+      var fbDb = null;
+      var fbMod = null;
+      var fbFailed = false;
+      var syncTimer = null;
 
-    const today = new Date();
-    const todayStr = formatDate(today);
+      function formatDate(d) {
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
+      }
 
-    let state = {
-      items: [],
-      platforms: [...DEFAULT_PLATFORMS],
-      settings: { hideCompleted: false },
-      updatedAt: 0
-    };
+      function getTodayStr() {
+        return formatDate(new Date());
+      }
 
-    let ui = {
-      tab: "calendar",
-      calYear: today.getFullYear(),
-      calMonth: today.getMonth(), // 0-11
-      selectedDate: todayStr,
-      listFilter: "all",
-      searchQuery: "",
-      sortBy: "due",
-      statMode: "month",
-      statYear: today.getFullYear(),
-      statMonth: today.getMonth(),
-      selectedFormPlatform: DEFAULT_PLATFORMS[0]
-    };
+      var initToday = new Date();
+      var state = {
+        items: [],
+        platforms: DEFAULT_PLATFORMS.slice(),
+        settings: { hideCompleted: false },
+        updatedAt: 0
+      };
 
-    let syncCode = localStorage.getItem(SYNC_CODE_KEY) || "";
-    let syncTimer = null;
+      var ui = {
+        tab: "calendar",
+        calYear: initToday.getFullYear(),
+        calMonth: initToday.getMonth(),
+        selectedDate: formatDate(initToday),
+        listFilter: "all",
+        searchQuery: "",
+        sortBy: "due",
+        statMode: "month",
+        statYear: initToday.getFullYear(),
+        statMonth: initToday.getMonth(),
+        selectedFormPlatform: DEFAULT_PLATFORMS[0]
+      };
 
-    // 유틸리티
-    function formatDate(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    }
-
-    function diffDays(targetStr) {
-      if (!targetStr) return 999;
-      const a = new Date(todayStr + "T00:00:00");
-      const b = new Date(targetStr + "T00:00:00");
-      return Math.round((b - a) / 86400000);
-    }
-
-    function formatMoney(n) {
-      return Number(n || 0).toLocaleString("ko-KR") + "원";
-    }
-
-    function escapeHtml(str = "") {
-      return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 2000);
-    }
-
-    function getItemStatus(item) {
-      if (item.reviewDone) return "done";
-      if (item.visited) return "visited";
-      if (item.visitDate) return "booked";
-      return "pending";
-    }
-
-    async function hashCode(code) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("blogcal_" + code.trim()));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    // 로컬 & 클라우드 저장
-    function setSyncUI(status, text) {
-      const dot = document.getElementById("syncDot");
-      const label = document.getElementById("syncText");
-      dot.className = "sync-dot " + status;
-      label.textContent = text;
-    }
-
-    function loadLocal() {
+      var syncCode = "";
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
+        syncCode = localStorage.getItem(SYNC_CODE_KEY) || "";
+      } catch (e) {
+        syncCode = "";
+      }
+
+      function diffDays(targetStr) {
+        if (!targetStr) return 999;
+        var a = new Date(getTodayStr() + "T00:00:00");
+        var b = new Date(targetStr + "T00:00:00");
+        return Math.round((b - a) / 86400000);
+      }
+
+      function formatMoney(n) {
+        return Number(n || 0).toLocaleString("ko-KR") + "원";
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&")
+          .replace(/</g, "<")
+          .replace(/>/g, ">")
+          .replace(/"/g, """)
+          .replace(/'/g, "'");
+      }
+
+      function safeUrl(raw) {
+        var s = String(raw || "").trim();
+        if (!s) return "";
+        try {
+          var u = new URL(s);
+          return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "";
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(el._t);
+        el._t = setTimeout(function () {
+          el.classList.remove("show");
+        }, 2000);
+      }
+
+      function getItemStatus(item) {
+        if (item.reviewDone) return "done";
+        if (item.visited) return "visited";
+        if (item.visitDate) return "booked";
+        return "pending";
+      }
+
+      function setSyncUI(status, text) {
+        document.getElementById("syncDot").className = "sync-dot" + (status ? " " + status : "");
+        document.getElementById("syncText").textContent = text;
+      }
+
+      async function hashCode(code) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error("HTTPS 환경이 필요합니다");
+        }
+        var data = new TextEncoder().encode("blogcal_" + code.trim());
+        var buf = await window.crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(buf)).map(function (b) {
+          return b.toString(16).padStart(2, "0");
+        }).join("");
+      }
+
+      async function ensureFirebase(retry) {
+        if (fbDb && fbMod) return fbDb;
+        if (fbFailed && !retry) return null;
+        fbFailed = false;
+        try {
+          var mods = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
+          ]);
+          var app = mods[0].initializeApp(firebaseConfig);
+          fbDb = mods[1].getFirestore(app);
+          fbMod = { doc: mods[1].doc, getDoc: mods[1].getDoc, setDoc: mods[1].setDoc };
+          return fbDb;
+        } catch (err) {
+          fbFailed = true;
+          console.error("Firebase load error:", err);
+          setSyncUI("error", "오프라인 모드");
+          return null;
+        }
+      }
+
+      function loadLocal() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
           state.items = Array.isArray(parsed.items) ? parsed.items : [];
-          state.platforms = Array.isArray(parsed.platforms) && parsed.platforms.length ? parsed.platforms : [...DEFAULT_PLATFORMS];
+          state.platforms = (Array.isArray(parsed.platforms) && parsed.platforms.length)
+            ? parsed.platforms
+            : DEFAULT_PLATFORMS.slice();
           state.settings = parsed.settings || { hideCompleted: false };
           state.updatedAt = parsed.updatedAt || 0;
+        } catch (e) {
+          console.error(e);
         }
-      } catch (e) {
-        console.error(e);
       }
-    }
 
-    function saveState(triggerCloud = true) {
-      state.updatedAt = Date.now();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (triggerCloud && syncCode) {
-        setSyncUI("syncing", "저장 중...");
-        clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => pushToCloud(), 400);
+      function saveLocalOnly() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.error(e);
+        }
       }
-    }
 
-    async function pushToCloud() {
-      if (!syncCode) return;
-      try {
-        const docId = await hashCode(syncCode);
-        await setDoc(doc(db, "calendars", docId), {
-          items: state.items,
-          platforms: state.platforms,
-          settings: state.settings,
-          updatedAt: state.updatedAt
-        });
-        setSyncUI("synced", "클라우드 동기화");
-      } catch (err) {
-        console.error("Cloud push error:", err);
-        setSyncUI("error", "동기화 오류");
+      function saveState(triggerCloud) {
+        if (triggerCloud === undefined) triggerCloud = true;
+        state.updatedAt = Date.now();
+        saveLocalOnly();
+        if (triggerCloud && syncCode) {
+          setSyncUI("syncing", "저장 중...");
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(function () {
+            pushToCloud();
+          }, 400);
+        }
       }
-    }
 
-    async function pullFromCloud(showMsg = false) {
-      if (!syncCode) {
-        setSyncUI("", "동기화 미설정");
-        return;
-      }
-      setSyncUI("syncing", "불러오는 중...");
-      try {
-        const docId = await hashCode(syncCode);
-        const snap = await getDoc(doc(db, "calendars", docId));
-        if (snap.exists()) {
-          const cloud = snap.data();
-          const localEmpty = state.items.length === 0;
-          if (localEmpty || (cloud.updatedAt || 0) > (state.updatedAt || 0)) {
-            state.items = Array.isArray(cloud.items) ? cloud.items : [];
-            state.platforms = Array.isArray(cloud.platforms) && cloud.platforms.length ? cloud.platforms : [...DEFAULT_PLATFORMS];
-            state.settings = cloud.settings || { hideCompleted: false };
-            state.updatedAt = cloud.updatedAt || Date.now();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            renderAll();
-            if (showMsg) showToast("클라우드 데이터를 불러왔습니다");
-          } else if ((state.updatedAt || 0) > (cloud.updatedAt || 0)) {
-            await pushToCloud();
-          }
+      async function pushToCloud() {
+        if (!syncCode) return;
+        try {
+          var db = await ensureFirebase(false);
+          if (!db) return;
+          var docId = await hashCode(syncCode);
+          await fbMod.setDoc(fbMod.doc(db, "calendars", docId), {
+            items: state.items,
+            platforms: state.platforms,
+            settings: state.settings,
+            updatedAt: state.updatedAt
+          });
           setSyncUI("synced", "클라우드 동기화");
-        } else {
-          // 최초 코드 생성 시 로컬 데이터 업로드
-          await pushToCloud();
-          if (showMsg) showToast("새 클라우드 공간에 연결되었습니다");
-        }
-      } catch (err) {
-        console.error("Cloud pull error:", err);
-        setSyncUI("error", "연결 확인 필요");
-        if (showMsg) showToast("Firestore 규칙 설정을 확인해 주세요");
-      }
-    }
-
-    // 렌더링: 요약 바
-    function renderSummary() {
-      const pending = state.items.filter(i => getItemStatus(i) === "pending").length;
-      const urgent = state.items.filter(i => !i.reviewDone && diffDays(i.dueDate) <= 3).length;
-      document.getElementById("countPending").textContent = `${pending}건`;
-      document.getElementById("countUrgent").textContent = `${urgent}건`;
-    }
-
-    // 렌더링: 달력
-    function renderCalendar() {
-      const y = ui.calYear;
-      const m = ui.calMonth;
-      document.getElementById("calMonthTitle").textContent = `${y}년 ${m + 1}월`;
-
-      const firstDay = new Date(y, m, 1).getDay();
-      const lastDate = new Date(y, m + 1, 0).getDate();
-      const prevLastDate = new Date(y, m, 0).getDate();
-
-      // 날짜별 이벤트 매핑
-      const eventMap = {};
-      const pushEvt = (dateStr, evt) => {
-        if (!dateStr) return;
-        if (!eventMap[dateStr]) eventMap[dateStr] = [];
-        eventMap[dateStr].push(evt);
-      };
-
-      state.items.forEach(item => {
-        if (state.settings.hideCompleted && item.reviewDone) return;
-        if (item.visitDate) {
-          pushEvt(item.visitDate, {
-            type: item.reviewDone ? "done" : "visit",
-            label: (item.visitTime ? item.visitTime.slice(0, 5) + " " : "") + item.store
-          });
-        }
-        if (item.dueDate) {
-          pushEvt(item.dueDate, {
-            type: item.reviewDone ? "done" : "due",
-            label: "마감 " + item.store
-          });
-        }
-      });
-
-      const cells = [];
-      const totalCells = Math.ceil((firstDay + lastDate) / 7) * 7;
-
-      for (let i = 0; i < totalCells; i++) {
-        let cellDate;
-        let other = false;
-        if (i < firstDay) {
-          cellDate = new Date(y, m - 1, prevLastDate - firstDay + i + 1);
-          other = true;
-        } else if (i >= firstDay + lastDate) {
-          cellDate = new Date(y, m + 1, i - (firstDay + lastDate) + 1);
-          other = true;
-        } else {
-          cellDate = new Date(y, m, i - firstDay + 1);
-        }
-
-        const dateStr = formatDate(cellDate);
-        const dow = cellDate.getDay();
-        const isToday = dateStr === todayStr;
-        const isSelected = dateStr === ui.selectedDate;
-        const evts = eventMap[dateStr] || [];
-
-        let cls = "cal-cell";
-        if (other) cls += " other-month";
-        if (dow === 0) cls += " sun";
-        if (dow === 6) cls += " sat";
-        if (isToday) cls += " today";
-        if (isSelected) cls += " selected";
-
-        const badgesHtml = evts.slice(0, 3).map(e =>
-          `<div class="cal-badge ${e.type}">${escapeHtml(e.label)}</div>`
-        ).join("");
-        const moreHtml = evts.length > 3 ? `<div class="cal-more">+${evts.length - 3}</div>` : "";
-
-        cells.push(`
-          <div class="${cls}" data-date="${dateStr}">
-            <div class="cal-day-num">${cellDate.getDate()}</div>
-            ${badgesHtml}
-            ${moreHtml}
-          </div>
-        `);
-      }
-
-      document.getElementById("calGrid").innerHTML = cells.join("");
-      renderDayDetail();
-    }
-
-    // 렌더링: 선택 날짜 상세 카드
-    function renderDayDetail() {
-      const d = new Date(ui.selectedDate + "T00:00:00");
-      const days = ["일", "월", "화", "수", "목", "금", "토"];
-      document.getElementById("selectedDateTitle").textContent =
-        `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
-
-      const list = state.items.filter(i => i.visitDate === ui.selectedDate || i.dueDate === ui.selectedDate);
-      document.getElementById("selectedDateCount").textContent = `${list.length}건`;
-
-      const container = document.getElementById("dayDetailList");
-      if (list.length === 0) {
-        container.innerHTML = `
-          <div class="empty-box">
-            <strong>등록된 체험단 일정이 없어요</strong>
-            우측 하단 + 버튼을 눌러 당첨 내역을 등록해 보세요.
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = list.map(item => buildItemCard(item, ui.selectedDate)).join("");
-    }
-
-    function buildItemCard(item, contextDate = null) {
-      const status = getItemStatus(item);
-      const dDay = diffDays(item.dueDate);
-      const statusMap = {
-        pending: { cls: "status-pending", label: "예약대기" },
-        booked: { cls: "status-booked", label: "방문예정" },
-        visited: { cls: "status-visited", label: "리뷰대기" },
-        done: { cls: "status-done", label: "리뷰완료" }
-      };
-
-      let dDayPill = "";
-      if (!item.reviewDone && item.dueDate) {
-        if (dDay < 0) dDayPill = `<span class="pill dday">마감 D+${Math.abs(dDay)}</span>`;
-        else if (dDay === 0) dDayPill = `<span class="pill dday">오늘 마감</span>`;
-        else if (dDay <= 3) dDayPill = `<span class="pill dday">마감 D-${dDay}</span>`;
-      }
-
-      let contextPill = "";
-      if (contextDate) {
-        if (item.visitDate === contextDate && item.dueDate === contextDate) {
-          contextPill = `<span class="pill status-booked">방문·마감일</span>`;
-        } else if (item.visitDate === contextDate) {
-          contextPill = `<span class="pill status-booked">방문일</span>`;
-        } else if (item.dueDate === contextDate) {
-          contextPill = `<span class="pill status-visited">마감일</span>`;
+        } catch (err) {
+          console.error("Cloud push error:", err);
+          setSyncUI("error", "동기화 오류");
         }
       }
 
-      const visitText = item.visitDate
-        ? `📅 방문: ${item.visitDate}${item.visitTime ? " " + item.visitTime.slice(0, 5) : ""}`
-        : `⏳ 방문 예약 미확정`;
-
-      const amountText = item.amount ? ` · 💰 ${formatMoney(item.amount)}` : "";
-
-      let actionButtons = "";
-      if (status === "pending") {
-        actionButtons = `<button class="action-btn orange" data-action="book" data-id="${item.id}" type="button">예약 확정하기</button>`;
-      } else if (status === "booked") {
-        actionButtons = `
-          <button class="action-btn primary" data-action="visit" data-id="${item.id}" type="button">방문 완료</button>
-          <button class="action-btn green" data-action="review" data-id="${item.id}" type="button">리뷰 완료</button>
-        `;
-      } else if (status === "visited") {
-        actionButtons = `
-          <button class="action-btn ghost" data-action="unvisit" data-id="${item.id}" type="button">방문 취소</button>
-          <button class="action-btn green" data-action="review" data-id="${item.id}" type="button">리뷰 완료</button>
-        `;
-      } else {
-        actionButtons = `<button class="action-btn ghost" data-action="unreview" data-id="${item.id}" type="button">완료 되돌리기</button>`;
-      }
-
-      return `
-        <div class="item-card ${status === "done" ? "completed" : ""}">
-          <div class="card-top">
-            <div>
-              <div class="tag-row">
-                <span class="pill platform">${escapeHtml(item.platform)}</span>
-                <span class="pill ${statusMap[status].cls}">${statusMap[status].label}</span>
-                ${contextPill}
-                ${dDayPill}
-              </div>
-              <h4 class="store-name">${escapeHtml(item.store)}</h4>
-            </div>
-            <button class="edit-btn" data-action="edit" data-id="${item.id}" type="button">수정</button>
-          </div>
-          <div class="card-meta">
-            <div>${visitText}</div>
-            <div>📝 마감: ${item.dueDate || "-"}${amountText}</div>
-          </div>
-          ${item.link ? `<a class="card-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">🔗 예약/지도 링크 열기 →</a>` : ""}
-          ${item.memo ? `<div class="card-memo">${escapeHtml(item.memo)}</div>` : ""}
-          <div class="card-actions">${actionButtons}</div>
-        </div>
-      `;
-    }
-
-    // 렌더링: 목록 탭
-    function renderListTab() {
-      const filters = [
-        { key: "all", label: "전체" },
-        { key: "pending", label: "예약대기" },
-        { key: "booked", label: "방문예정" },
-        { key: "visited", label: "리뷰대기" },
-        { key: "urgent", label: "마감임박" },
-        { key: "done", label: "완료" }
-      ];
-
-      document.getElementById("filterBar").innerHTML = filters.map(f =>
-        `<button class="filter-chip ${ui.listFilter === f.key ? "active" : ""}" data-filter="${f.key}" type="button">${f.label}</button>`
-      ).join("");
-
-      let filtered = state.items.filter(item => {
-        const st = getItemStatus(item);
-        if (ui.listFilter === "urgent") {
-          if (item.reviewDone || diffDays(item.dueDate) > 3) return false;
-        } else if (ui.listFilter !== "all" && st !== ui.listFilter) {
-          return false;
+      async function pullFromCloud(showMsg) {
+        if (!syncCode) {
+          setSyncUI("", "동기화 미설정");
+          return;
         }
-        if (ui.searchQuery) {
-          const q = ui.searchQuery.toLowerCase();
-          if (!item.store.toLowerCase().includes(q) && !item.platform.toLowerCase().includes(q)) return false;
+        setSyncUI("syncing", "불러오는 중...");
+        try {
+          var db = await ensureFirebase(!!showMsg);
+          if (!db) {
+            if (showMsg) showToast("인터넷 또는 Firebase 연결을 확인해 주세요");
+            return;
+          }
+          var docId = await hashCode(syncCode);
+          var snap = await fbMod.getDoc(fbMod.doc(db, "calendars", docId));
+          if (snap.exists()) {
+            var cloud = snap.data();
+            var localEmpty = state.items.length === 0 && state.updatedAt === 0;
+            if (localEmpty || (cloud.updatedAt || 0) > (state.updatedAt || 0)) {
+              state.items = Array.isArray(cloud.items) ? cloud.items : [];
+              state.platforms = (Array.isArray(cloud.platforms) && cloud.platforms.length)
+                ? cloud.platforms
+                : DEFAULT_PLATFORMS.slice();
+              state.settings = cloud.settings || { hideCompleted: false };
+              state.updatedAt = cloud.updatedAt || Date.now();
+              saveLocalOnly();
+              renderAll();
+              if (showMsg) showToast("클라우드 데이터를 불러왔습니다");
+            } else if ((state.updatedAt || 0) > (cloud.updatedAt || 0)) {
+              await pushToCloud();
+              if (showMsg) showToast("최신 로컬 데이터를 백업했습니다");
+            } else {
+              if (showMsg) showToast("이미 최신 상태입니다");
+            }
+            setSyncUI("synced", "클라우드 동기화");
+          } else {
+            await pushToCloud();
+            if (showMsg) showToast("새 클라우드 공간에 연결되었습니다");
+          }
+        } catch (err) {
+          console.error("Cloud pull error:", err);
+          setSyncUI("error", "연결 확인 필요");
+          if (showMsg) showToast("HTTPS 접속 및 Firestore 규칙을 확인해 주세요");
         }
-        return true;
-      });
+      }
 
-      filtered.sort((a, b) => {
-        if (ui.sortBy === "due") {
-          if (a.reviewDone !== b.reviewDone) return a.reviewDone ? 1 : -1;
-          return (a.dueDate || "9999-99-99").localeCompare(b.dueDate || "9999-99-99");
+      function renderSummary() {
+        var pending = state.items.filter(function (i) { return getItemStatus(i) === "pending"; }).length;
+        var urgent = state.items.filter(function (i) { return !i.reviewDone && diffDays(i.dueDate) <= 3; }).length;
+        document.getElementById("countPending").textContent = pending + "건";
+        document.getElementById("countUrgent").textContent = urgent + "건";
+      }
+
+      function renderCalendar() {
+        var y = ui.calYear;
+        var m = ui.calMonth;
+        var todayStr = getTodayStr();
+        document.getElementById("calMonthTitle").textContent = y + "년 " + (m + 1) + "월";
+
+        var firstDay = new Date(y, m, 1).getDay();
+        var lastDate = new Date(y, m + 1, 0).getDate();
+        var prevLastDate = new Date(y, m, 0).getDate();
+
+        var eventMap = {};
+        function pushEvt(dateStr, evt) {
+          if (!dateStr) return;
+          if (!eventMap[dateStr]) eventMap[dateStr] = [];
+          eventMap[dateStr].push(evt);
         }
-        return (b.createdAt || 0) - (a.createdAt || 0);
-      });
 
-      const container = document.getElementById("allItemList");
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="empty-box"><strong>해당하는 체험단이 없어요</strong>필터를 바꾸거나 새 일정을 등록해 보세요.</div>`;
-        return;
-      }
-      container.innerHTML = filtered.map(item => buildItemCard(item)).join("");
-    }
-
-    // 렌더링: 통계 탭 (월간 / 연간 / 전체)
-    function renderStatsTab() {
-      document.querySelectorAll(".seg-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.mode === ui.statMode);
-      });
-
-      const nav = document.getElementById("statPeriodNav");
-      const titleEl = document.getElementById("statPeriodTitle");
-      if (ui.statMode === "all") {
-        nav.style.display = "none";
-      } else {
-        nav.style.display = "flex";
-        titleEl.textContent = ui.statMode === "month"
-          ? `${ui.statYear}년 ${ui.statMonth + 1}월`
-          : `${ui.statYear}년`;
-      }
-
-      const getRefDate = item => item.visitDate || item.dueDate || "";
-
-      const targetItems = state.items.filter(item => {
-        const d = getRefDate(item);
-        if (!d) return ui.statMode === "all";
-        const [iy, im] = d.split("-").map(Number);
-        if (ui.statMode === "month") return iy === ui.statYear && (im - 1) === ui.statMonth;
-        if (ui.statMode === "year") return iy === ui.statYear;
-        return true;
-      });
-
-      const totalAmount = targetItems.reduce((s, i) => s + Number(i.amount || 0), 0);
-      const totalCount = targetItems.length;
-      const doneCount = targetItems.filter(i => i.reviewDone).length;
-      const rate = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
-
-      let thirdLabel = "리뷰 완료율";
-      let thirdVal = `${rate}%`;
-      if (ui.statMode === "year") {
-        thirdLabel = "월평균 혜택";
-        thirdVal = formatMoney(Math.round(totalAmount / 12));
-      }
-
-      // 차트 HTML (연간: 1~12월, 전체: 연도별 비교)
-      let chartHtml = "";
-      if (ui.statMode === "year") {
-        const monthly = Array(12).fill(0);
-        targetItems.forEach(i => {
-          const d = getRefDate(i);
-          if (d) {
-            const mIdx = Number(d.split("-")[1]) - 1;
-            if (mIdx >= 0 && mIdx < 12) monthly[mIdx] += Number(i.amount || 0);
+        state.items.forEach(function (item) {
+          if (state.settings.hideCompleted && item.reviewDone) return;
+          if (item.visitDate) {
+            pushEvt(item.visitDate, {
+              type: item.reviewDone ? "done" : "visit",
+              label: (item.visitTime ? item.visitTime.slice(0, 5) + " " : "") + item.store
+            });
+          }
+          if (item.dueDate) {
+            pushEvt(item.dueDate, {
+              type: item.reviewDone ? "done" : "due",
+              label: "마감 " + item.store
+            });
           }
         });
-        const maxVal = Math.max(...monthly, 1);
-        chartHtml = `
-          <div class="stat-card">
-            <h3>${ui.statYear}년 월별 혜택 추이</h3>
-            <div class="bar-chart">
-              ${monthly.map((val, idx) => {
-                const h = Math.round((val / maxVal) * 100);
-                const shortVal = val >= 10000 ? Math.round(val / 10000) + "만" : (val > 0 ? Math.round(val / 1000) + "천" : "");
-                return `
-                  <div class="bar-col">
-                    <div class="bar-val">${shortVal}</div>
-                    <div class="bar-track"><div class="bar-fill" style="height:${h}%"></div></div>
-                    <div class="bar-label">${idx + 1}월</div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      } else if (ui.statMode === "all" && state.items.length > 0) {
-        const yearlyMap = {};
-        state.items.forEach(i => {
-          const yKey = (getRefDate(i) || String(today.getFullYear())).slice(0, 4);
-          yearlyMap[yKey] = (yearlyMap[yKey] || 0) + Number(i.amount || 0);
-        });
-        const years = Object.keys(yearlyMap).sort();
-        const maxVal = Math.max(...Object.values(yearlyMap), 1);
-        chartHtml = `
-          <div class="stat-card">
-            <h3>연도별 누적 혜택 비교</h3>
-            <div class="bar-chart">
-              ${years.map(yk => {
-                const val = yearlyMap[yk];
-                const h = Math.round((val / maxVal) * 100);
-                const shortVal = val >= 10000 ? Math.round(val / 10000) + "만" : (val > 0 ? Math.round(val / 1000) + "천" : "0");
-                return `
-                  <div class="bar-col">
-                    <div class="bar-val">${shortVal}</div>
-                    <div class="bar-track" style="max-width:44px;"><div class="bar-fill" style="height:${h}%"></div></div>
-                    <div class="bar-label">${yk}년</div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      }
 
-      // 플랫폼별 비중
-      const platMap = {};
-      targetItems.forEach(i => {
-        platMap[i.platform] = (platMap[i.platform] || 0) + 1;
-      });
-      const platEntries = Object.entries(platMap).sort((a, b) => b[1] - a[1]);
+        var cells = [];
+        var totalCells = Math.ceil((firstDay + lastDate) / 7) * 7;
+        for (var i = 0; i < totalCells; i++) {
+          var cellDate;
+          var other = false;
+          if (i < firstDay) {
+            cellDate = new Date(y, m - 1, prevLastDate - firstDay + i + 1);
+            other = true;
+          } else if (i >= firstDay + lastDate) {
+            cellDate = new Date(y, m + 1, i - (firstDay + lastDate) + 1);
+            other = true;
+          } else {
+            cellDate = new Date(y, m, i - firstDay + 1);
+          }
 
-      const platHtml = platEntries.length === 0
-        ? `<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:12px 0;">집계할 체험단 내역이 없습니다.</div>`
-        : platEntries.map(([name, cnt]) => {
-            const pct = Math.round((cnt / totalCount) * 100);
-            return `
-              <div class="plat-row">
-                <div class="plat-head">
-                  <span>${escapeHtml(name)}</span>
-                  <span>${cnt}건 (${pct}%)</span>
-                </div>
-                <div class="plat-bar-bg"><div class="plat-bar-fill" style="width:${pct}%"></div></div>
-              </div>
-            `;
+          var dateStr = formatDate(cellDate);
+          var dow = cellDate.getDay();
+          var evts = eventMap[dateStr] || [];
+          var cls = "cal-cell";
+          if (other) cls += " other-month";
+          if (dow === 0) cls += " sun";
+          if (dow === 6) cls += " sat";
+          if (dateStr === todayStr) cls += " today";
+          if (dateStr === ui.selectedDate) cls += " selected";
+
+          var badgesHtml = evts.slice(0, 3).map(function (e) {
+            return '<div class="cal-badge ' + e.type + '">' + escapeHtml(e.label) + "</div>";
           }).join("");
+          var moreHtml = evts.length > 3 ? '<div class="cal-more">+' + (evts.length - 3) + "</div>" : "";
 
-      const periodLabel = ui.statMode === "month"
-        ? `${ui.statYear}년 ${ui.statMonth + 1}월 총 혜택`
-        : (ui.statMode === "year" ? `${ui.statYear}년 연간 총 혜택` : "전체 누적 혜택");
+          cells.push(
+            '<div class="' + cls + '" data-date="' + dateStr + '">' +
+              '<div class="cal-day-num">' + cellDate.getDate() + "</div>" +
+              badgesHtml +
+              moreHtml +
+            "</div>"
+          );
+        }
 
-      document.getElementById("statsContent").innerHTML = `
-        <div class="stat-hero">
-          <div class="sub">${periodLabel}</div>
-          <div class="amount">${formatMoney(totalAmount)}</div>
-          <div class="stat-grid">
-            <div class="stat-mini"><div class="k">총 체험</div><div class="v">${totalCount}건</div></div>
-            <div class="stat-mini"><div class="k">리뷰 완료</div><div class="v">${doneCount}건</div></div>
-            <div class="stat-mini"><div class="k">${thirdLabel}</div><div class="v">${thirdVal}</div></div>
-          </div>
-        </div>
-        ${chartHtml}
-        <div class="stat-card">
-          <h3>플랫폼별 비중</h3>
-          ${platHtml}
-        </div>
-      `;
-    }
+        document.getElementById("calGrid").innerHTML = cells.join("");
+        renderDayDetail();
+      }
 
-    // 렌더링: 설정 탭
-    function renderSettingsTab() {
-      document.getElementById("currentSyncCodeLabel").textContent = syncCode
-        ? `연결됨 (${syncCode.slice(0, 2)}${"*".repeat(Math.max(2, syncCode.length - 2))})`
-        : "설정되지 않음 (터치하여 설정)";
-      document.getElementById("hideCompletedToggle").checked = !!state.settings.hideCompleted;
+      function buildItemCard(item, contextDate) {
+        var status = getItemStatus(item);
+        var dDay = diffDays(item.dueDate);
+        var statusMap = {
+          pending: { cls: "status-pending", label: "예약대기" },
+          booked: { cls: "status-booked", label: "방문예정" },
+          visited: { cls: "status-visited", label: "리뷰대기" },
+          done: { cls: "status-done", label: "리뷰완료" }
+        };
 
-      document.getElementById("platformManageList").innerHTML = state.platforms.map(p => `
-        <span class="manage-chip">
-          ${escapeHtml(p)}
-          <button type="button" data-del-plat="${escapeHtml(p)}" aria-label="삭제">×</button>
-        </span>
-      `).join("");
-    }
+        var dDayPill = "";
+        if (!item.reviewDone && item.dueDate) {
+          if (dDay < 0) dDayPill = '<span class="pill dday">마감 D+' + Math.abs(dDay) + "</span>";
+          else if (dDay === 0) dDayPill = '<span class="pill dday">오늘 마감</span>';
+          else if (dDay <= 3) dDayPill = '<span class="pill dday">마감 D-' + dDay + "</span>";
+        }
 
-    function renderAll() {
-      renderSummary();
-      renderCalendar();
-      renderListTab();
-      renderStatsTab();
-      renderSettingsTab();
-    }
+        var contextPill = "";
+        if (contextDate) {
+          if (item.visitDate === contextDate && item.dueDate === contextDate) {
+            contextPill = '<span class="pill status-booked">방문·마감일</span>';
+          } else if (item.visitDate === contextDate) {
+            contextPill = '<span class="pill status-booked">방문일</span>';
+          } else if (item.dueDate === contextDate) {
+            contextPill = '<span class="pill status-visited">마감일</span>';
+          }
+        }
 
-    // 탭 전환
-    function switchTab(tabName) {
-      ui.tab = tabName;
-      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
-      document.getElementById(`tab-${tabName}`).classList.add("active");
-      document.querySelectorAll(".nav-item").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.tab === tabName);
-      });
-      document.getElementById("fabAddBtn").style.display = (tabName === "calendar" || tabName === "list") ? "flex" : "none";
-      renderAll();
-    }
+        var visitText = item.visitDate
+          ? "📅 방문: " + item.visitDate + (item.visitTime ? " " + item.visitTime.slice(0, 5) : "")
+          : "⏳ 방문 예약 미확정";
+        var amountText = item.amount ? " · 💰 " + formatMoney(item.amount) : "";
+        var idAttr = escapeHtml(item.id);
+        var href = safeUrl(item.link);
 
-    // 등록/수정 모달
-    function renderFormPlatforms(selected) {
-      const list = state.platforms.includes(selected) ? state.platforms : [...state.platforms, selected];
-      ui.selectedFormPlatform = selected;
-      document.getElementById("formPlatformWrap").innerHTML = list.map(p => `
-        <button type="button" class="plat-opt ${p === selected ? "active" : ""}" data-plat="${escapeHtml(p)}">${escapeHtml(p)}</button>
-      `).join("");
-    }
+        var actionButtons = "";
+        if (status === "pending") {
+          actionButtons = '<button class="action-btn orange" data-action="book" data-id="' + idAttr + '" type="button">예약 확정하기</button>';
+        } else if (status === "booked") {
+          actionButtons =
+            '<button class="action-btn primary" data-action="visit" data-id="' + idAttr + '" type="button">방문 완료</button>' +
+            '<button class="action-btn green" data-action="review" data-id="' + idAttr + '" type="button">리뷰 완료</button>';
+        } else if (status === "visited") {
+          actionButtons =
+            '<button class="action-btn ghost" data-action="unvisit" data-id="' + idAttr + '" type="button">방문 취소</button>' +
+            '<button class="action-btn green" data-action="review" data-id="' + idAttr + '" type="button">리뷰 완료</button>';
+        } else {
+          actionButtons = '<button class="action-btn ghost" data-action="unreview" data-id="' + idAttr + '" type="button">완료 되돌리기</button>';
+        }
 
-    function openItemModal(editId = null) {
-      const form = document.getElementById("itemForm");
-      form.reset();
-      document.getElementById("editItemId").value = editId || "";
+        return (
+          '<div class="item-card ' + (status === "done" ? "completed" : "") + '">' +
+            '<div class="card-top">' +
+              "<div>" +
+                '<div class="tag-row">' +
+                  '<span class="pill platform">' + escapeHtml(item.platform) + "</span>" +
+                  '<span class="pill ' + statusMap[status].cls + '">' + statusMap[status].label + "</span>" +
+                  contextPill +
+                  dDayPill +
+                "</div>" +
+                '<h4 class="store-name">' + escapeHtml(item.store) + "</h4>" +
+              "</div>" +
+              '<button class="edit-btn" data-action="edit" data-id="' + idAttr + '" type="button">수정</button>' +
+            "</div>" +
+            '<div class="card-meta">' +
+              "<div>" + visitText + "</div>" +
+              "<div>📝 마감: " + escapeHtml(item.dueDate || "-") + amountText + "</div>" +
+            "</div>" +
+            (href ? '<a class="card-link" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">🔗 예약/지도 링크 열기 →</a>' : "") +
+            (item.memo ? '<div class="card-memo">' + escapeHtml(item.memo) + "</div>" : "") +
+            '<div class="card-actions">' + actionButtons + "</div>" +
+          "</div>"
+        );
+      }
 
-      if (editId) {
-        const item = state.items.find(i => i.id === editId);
+      function renderDayDetail() {
+        var d = new Date(ui.selectedDate + "T00:00:00");
+        var days = ["일", "월", "화", "수", "목", "금", "토"];
+        document.getElementById("selectedDateTitle").textContent =
+          (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + days[d.getDay()] + ")";
+
+        var list = state.items.filter(function (i) {
+          return i.visitDate === ui.selectedDate || i.dueDate === ui.selectedDate;
+        });
+        document.getElementById("selectedDateCount").textContent = list.length + "건";
+
+        var container = document.getElementById("dayDetailList");
+        if (list.length === 0) {
+          container.innerHTML =
+            '<div class="empty-box">' +
+              "<strong>등록된 체험단 일정이 없어요</strong>" +
+              "우측 하단 + 버튼을 눌러 당첨 내역을 등록해 보세요." +
+            "</div>";
+          return;
+        }
+        container.innerHTML = list.map(function (item) {
+          return buildItemCard(item, ui.selectedDate);
+        }).join("");
+      }
+
+      function renderListTab() {
+        var filters = [
+          { key: "all", label: "전체" },
+          { key: "pending", label: "예약대기" },
+          { key: "booked", label: "방문예정" },
+          { key: "visited", label: "리뷰대기" },
+          { key: "urgent", label: "마감임박" },
+          { key: "done", label: "완료" }
+        ];
+
+        document.getElementById("filterBar").innerHTML = filters.map(function (f) {
+          return '<button class="filter-chip ' + (ui.listFilter === f.key ? "active" : "") +
+            '" data-filter="' + f.key + '" type="button">' + f.label + "</button>";
+        }).join("");
+
+        var filtered = state.items.filter(function (item) {
+          var st = getItemStatus(item);
+          if (ui.listFilter === "urgent") {
+            if (item.reviewDone || diffDays(item.dueDate) > 3) return false;
+          } else if (ui.listFilter !== "all" && st !== ui.listFilter) {
+            return false;
+          }
+          if (ui.searchQuery) {
+            var q = ui.searchQuery.toLowerCase();
+            var sMatch = String(item.store || "").toLowerCase().indexOf(q) !== -1;
+            var pMatch = String(item.platform || "").toLowerCase().indexOf(q) !== -1;
+            if (!sMatch && !pMatch) return false;
+          }
+          return true;
+        });
+
+        filtered.sort(function (a, b) {
+          if (ui.sortBy === "due") {
+            if (a.reviewDone !== b.reviewDone) return a.reviewDone ? 1 : -1;
+            return (a.dueDate || "9999-99-99").localeCompare(b.dueDate || "9999-99-99");
+          }
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+        var container = document.getElementById("allItemList");
+        if (filtered.length === 0) {
+          container.innerHTML =
+            '<div class="empty-box"><strong>해당하는 체험단이 없어요</strong>필터를 바꾸거나 새 일정을 등록해 보세요.</div>';
+          return;
+        }
+        container.innerHTML = filtered.map(function (item) {
+          return buildItemCard(item, null);
+        }).join("");
+      }
+
+      function renderStatsTab() {
+        document.querySelectorAll(".seg-btn").forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.mode === ui.statMode);
+        });
+
+        var nav = document.getElementById("statPeriodNav");
+        var titleEl = document.getElementById("statPeriodTitle");
+        if (ui.statMode === "all") {
+          nav.style.display = "none";
+        } else {
+          nav.style.display = "flex";
+          titleEl.textContent = ui.statMode === "month"
+            ? ui.statYear + "년 " + (ui.statMonth + 1) + "월"
+            : ui.statYear + "년";
+        }
+
+        function getRefDate(item) {
+          return item.visitDate || item.dueDate || "";
+        }
+
+        var targetItems = state.items.filter(function (item) {
+          var d = getRefDate(item);
+          if (!d) return ui.statMode === "all";
+          var parts = d.split("-");
+          var iy = Number(parts[0]);
+          var im = Number(parts[1]);
+          if (ui.statMode === "month") return iy === ui.statYear && (im - 1) === ui.statMonth;
+          if (ui.statMode === "year") return iy === ui.statYear;
+          return true;
+        });
+
+        var totalAmount = targetItems.reduce(function (s, i) { return s + Number(i.amount || 0); }, 0);
+        var totalCount = targetItems.length;
+        var doneCount = targetItems.filter(function (i) { return i.reviewDone; }).length;
+        var rate = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+
+        var thirdLabel = ui.statMode === "year" ? "월평균 혜택" : "리뷰 완료율";
+        var thirdVal = ui.statMode === "year" ? formatMoney(Math.round(totalAmount / 12)) : rate + "%";
+
+        var chartHtml = "";
+        if (ui.statMode === "year") {
+          var monthly = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+          targetItems.forEach(function (i) {
+            var d = getRefDate(i);
+            if (d) {
+              var mIdx = Number(d.split("-")[1]) - 1;
+              if (mIdx >= 0 && mIdx < 12) monthly[mIdx] += Number(i.amount || 0);
+            }
+          });
+          var maxM = Math.max.apply(null, monthly.concat([1]));
+          var monthBars = monthly.map(function (val, idx) {
+            var h = val > 0 ? Math.max(Math.round((val / maxM) * 100), 4) : 0;
+            var shortVal = val >= 10000 ? Math.round(val / 10000) + "만" : (val > 0 ? Math.round(val / 1000) + "천" : "");
+            return (
+              '<div class="bar-col">' +
+                '<div class="bar-val">' + shortVal + "</div>" +
+                '<div class="bar-track"><div class="bar-fill" style="height:' + h + '%"></div></div>' +
+                '<div class="bar-label">' + (idx + 1) + "월</div>" +
+              "</div>"
+            );
+          }).join("");
+          chartHtml =
+            '<div class="stat-card">' +
+              "<h3>" + ui.statYear + "년 월별 혜택 추이</h3>" +
+              '<div class="bar-chart">' + monthBars + "</div>" +
+            "</div>";
+        } else if (ui.statMode === "all" && state.items.length > 0) {
+          var yearlyMap = {};
+          var fallbackYear = String(new Date().getFullYear());
+          state.items.forEach(function (i) {
+            var yKey = (getRefDate(i) || fallbackYear).slice(0, 4);
+            yearlyMap[yKey] = (yearlyMap[yKey] || 0) + Number(i.amount || 0);
+          });
+          var years = Object.keys(yearlyMap).sort();
+          var yVals = years.map(function (k) { return yearlyMap[k]; });
+          var maxY = Math.max.apply(null, yVals.concat([1]));
+          var yearBars = years.map(function (yk) {
+            var val = yearlyMap[yk];
+            var h = val > 0 ? Math.max(Math.round((val / maxY) * 100), 4) : 0;
+            var shortVal = val >= 10000 ? Math.round(val / 10000) + "만" : (val > 0 ? Math.round(val / 1000) + "천" : "0");
+            return (
+              '<div class="bar-col">' +
+                '<div class="bar-val">' + shortVal + "</div>" +
+                '<div class="bar-track" style="max-width:44px;"><div class="bar-fill" style="height:' + h + '%"></div></div>' +
+                '<div class="bar-label">' + escapeHtml(yk) + "년</div>" +
+              "</div>"
+            );
+          }).join("");
+          chartHtml =
+            '<div class="stat-card">' +
+              "<h3>연도별 누적 혜택 비교</h3>" +
+              '<div class="bar-chart">' + yearBars + "</div>" +
+            "</div>";
+        }
+
+        var platMap = {};
+        targetItems.forEach(function (i) {
+          platMap[i.platform] = (platMap[i.platform] || 0) + 1;
+        });
+        var platEntries = Object.entries(platMap).sort(function (a, b) { return b[1] - a[1]; });
+        var platHtml = platEntries.length === 0
+          ? '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:12px 0;">집계할 체험단 내역이 없습니다.</div>'
+          : platEntries.map(function (entry) {
+              var name = entry[0];
+              var cnt = entry[1];
+              var pct = Math.round((cnt / totalCount) * 100);
+              return (
+                '<div class="plat-row">' +
+                  '<div class="plat-head"><span>' + escapeHtml(name) + "</span><span>" + cnt + "건 (" + pct + "%)</span></div>" +
+                  '<div class="plat-bar-bg"><div class="plat-bar-fill" style="width:' + pct + '%"></div></div>' +
+                "</div>"
+              );
+            }).join("");
+
+        var periodLabel = ui.statMode === "month"
+          ? ui.statYear + "년 " + (ui.statMonth + 1) + "월 총 혜택"
+          : (ui.statMode === "year" ? ui.statYear + "년 연간 총 혜택" : "전체 누적 혜택");
+
+        document.getElementById("statsContent").innerHTML =
+          '<div class="stat-hero">' +
+            '<div class="sub">' + periodLabel + "</div>" +
+            '<div class="amount">' + formatMoney(totalAmount) + "</div>" +
+            '<div class="stat-grid">' +
+              '<div class="stat-mini"><div class="k">총 체험</div><div class="v">' + totalCount + "건</div></div>" +
+              '<div class="stat-mini"><div class="k">리뷰 완료</div><div class="v">' + doneCount + "건</div></div>" +
+              '<div class="stat-mini"><div class="k">' + thirdLabel + '</div><div class="v">' + thirdVal + "</div></div>" +
+            "</div>" +
+          "</div>" +
+          chartHtml +
+          '<div class="stat-card"><h3>플랫폼별 비중</h3>' + platHtml + "</div>";
+      }
+
+      function renderSettingsTab() {
+        document.getElementById("currentSyncCodeLabel").textContent = syncCode
+          ? "연결됨 (" + syncCode.slice(0, 2) + "*".repeat(Math.max(2, syncCode.length - 2)) + ")"
+          : "설정되지 않음 (터치하여 설정)";
+        document.getElementById("hideCompletedToggle").checked = !!state.settings.hideCompleted;
+        document.getElementById("platformManageList").innerHTML = state.platforms.map(function (p) {
+          var esc = escapeHtml(p);
+          return '<span class="manage-chip">' + esc + '<button type="button" data-del-plat="' + esc + '" aria-label="삭제">×</button></span>';
+        }).join("");
+      }
+
+      function renderAll() {
+        renderSummary();
+        renderCalendar();
+        renderListTab();
+        renderStatsTab();
+        renderSettingsTab();
+      }
+
+      function switchTab(tabName) {
+        ui.tab = tabName;
+        document.querySelectorAll(".tab-view").forEach(function (v) { v.classList.remove("active"); });
+        document.getElementById("tab-" + tabName).classList.add("active");
+        document.querySelectorAll(".nav-item").forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.getElementById("fabAddBtn").style.display =
+          (tabName === "calendar" || tabName === "list") ? "flex" : "none";
+        renderAll();
+      }
+
+      function renderFormPlatforms(selected) {
+        var list = state.platforms.indexOf(selected) !== -1 ? state.platforms : state.platforms.concat([selected]);
+        ui.selectedFormPlatform = selected;
+        document.getElementById("formPlatformWrap").innerHTML = list.map(function (p) {
+          var esc = escapeHtml(p);
+          return '<button type="button" class="plat-opt ' + (p === selected ? "active" : "") + '" data-plat="' + esc + '">' + esc + "</button>";
+        }).join("");
+      }
+
+      function openItemModal(editId) {
+        document.getElementById("itemForm").reset();
+        document.getElementById("editItemId").value = editId || "";
+
+        if (editId) {
+          var item = state.items.find(function (i) { return i.id === editId; });
+          if (!item) return;
+          document.getElementById("itemModalTitle").textContent = "체험단 수정";
+          document.getElementById("fStore").value = item.store || "";
+          renderFormPlatforms(item.platform || state.platforms[0] || "기타");
+          var isBooked = !!item.visitDate;
+          document.getElementById("fBookedToggle").checked = isBooked;
+          document.getElementById("bookingDateRow").style.display = isBooked ? "grid" : "none";
+          document.getElementById("fVisitDate").value = item.visitDate || "";
+          document.getElementById("fVisitTime").value = item.visitTime || "";
+          document.getElementById("fDueDate").value = item.dueDate || "";
+          document.getElementById("fAmount").value = item.amount || "";
+          document.getElementById("fLink").value = item.link || "";
+          document.getElementById("fMemo").value = item.memo || "";
+          document.getElementById("deleteItemBtn").style.display = "block";
+        } else {
+          document.getElementById("itemModalTitle").textContent = "새 체험단 등록";
+          renderFormPlatforms(state.platforms[0] || "기타");
+          document.getElementById("fBookedToggle").checked = false;
+          document.getElementById("bookingDateRow").style.display = "none";
+          document.getElementById("fVisitDate").value = ui.selectedDate;
+          var due = new Date();
+          due.setDate(due.getDate() + 7);
+          document.getElementById("fDueDate").value = formatDate(due);
+          document.getElementById("deleteItemBtn").style.display = "none";
+        }
+        document.getElementById("itemModal").classList.add("open");
+      }
+
+      function openBookModal(itemId) {
+        var item = state.items.find(function (i) { return i.id === itemId; });
         if (!item) return;
-        document.getElementById("itemModalTitle").textContent = "체험단 수정";
-        document.getElementById("fStore").value = item.store;
-        renderFormPlatforms(item.platform);
-        const isBooked = !!item.visitDate;
-        document.getElementById("fBookedToggle").checked = isBooked;
-        document.getElementById("bookingDateRow").style.display = isBooked ? "grid" : "none";
-        document.getElementById("fVisitDate").value = item.visitDate || "";
-        document.getElementById("fVisitTime").value = item.visitTime || "";
-        document.getElementById("fDueDate").value = item.dueDate || "";
-        document.getElementById("fAmount").value = item.amount || "";
-        document.getElementById("fLink").value = item.link || "";
-        document.getElementById("fMemo").value = item.memo || "";
-        document.getElementById("deleteItemBtn").style.display = "block";
-      } else {
-        document.getElementById("itemModalTitle").textContent = "새 체험단 등록";
-        renderFormPlatforms(state.platforms[0] || "기타");
-        document.getElementById("fBookedToggle").checked = false;
-        document.getElementById("bookingDateRow").style.display = "none";
-        document.getElementById("fVisitDate").value = ui.selectedDate;
-        const defaultDue = new Date(today);
-        defaultDue.setDate(defaultDue.getDate() + 7);
-        document.getElementById("fDueDate").value = formatDate(defaultDue);
-        document.getElementById("deleteItemBtn").style.display = "none";
+        document.getElementById("bookItemId").value = item.id;
+        document.getElementById("bookModalStore").textContent = item.store + " (" + item.platform + ")";
+        document.getElementById("bVisitDate").value = ui.selectedDate || getTodayStr();
+        document.getElementById("bVisitTime").value = "";
+        document.getElementById("bookModal").classList.add("open");
       }
-      document.getElementById("itemModal").classList.add("open");
-    }
 
-    function openBookModal(itemId) {
-      const item = state.items.find(i => i.id === itemId);
-      if (!item) return;
-      document.getElementById("bookItemId").value = item.id;
-      document.getElementById("bookModalStore").textContent = `${item.store} (${item.platform})`;
-      document.getElementById("bVisitDate").value = ui.selectedDate || todayStr;
-      document.getElementById("bVisitTime").value = "";
-      document.getElementById("bookModal").classList.add("open");
-    }
-
-    // 이벤트 연결
-    document.querySelectorAll(".nav-item").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    document.getElementById("chipPending").addEventListener("click", () => {
-      ui.listFilter = "pending";
-      switchTab("list");
-    });
-    document.getElementById("chipUrgent").addEventListener("click", () => {
-      ui.listFilter = "urgent";
-      switchTab("list");
-    });
-
-    function moveMonth(delta) {
-      ui.calMonth += delta;
-      if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; }
-      if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; }
-      renderCalendar();
-    }
-
-    document.getElementById("prevMonthBtn").addEventListener("click", () => moveMonth(-1));
-    document.getElementById("nextMonthBtn").addEventListener("click", () => moveMonth(1));
-    document.getElementById("todayBtn").addEventListener("click", () => {
-      ui.calYear = today.getFullYear();
-      ui.calMonth = today.getMonth();
-      ui.selectedDate = todayStr;
-      renderCalendar();
-    });
-
-    // 달력 좌우 스와이프 (세로 스크롤 및 iOS 왼쪽 끝 뒤로가기 충돌 방지)
-    let touchStartX = 0, touchStartY = 0, swipeValid = false;
-    const swipeArea = document.getElementById("calendarSwipeArea");
-    swipeArea.addEventListener("touchstart", e => {
-      if (e.touches.length !== 1) return;
-      const t = e.touches[0];
-      if (t.clientX < 25) { swipeValid = false; return; }
-      touchStartX = t.clientX;
-      touchStartY = t.clientY;
-      swipeValid = true;
-    }, { passive: true });
-
-    swipeArea.addEventListener("touchend", e => {
-      if (!swipeValid || e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      swipeValid = false;
-      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        moveMonth(dx < 0 ? 1 : -1);
+      function moveMonth(delta) {
+        ui.calMonth += delta;
+        if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; }
+        if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; }
+        renderCalendar();
       }
-    }, { passive: true });
 
-    // 달력 날짜 선택
-    document.getElementById("calGrid").addEventListener("click", e => {
-      const cell = e.target.closest(".cal-cell");
-      if (!cell) return;
-      ui.selectedDate = cell.dataset.date;
-      const [cy, cm] = ui.selectedDate.split("-").map(Number);
-      if (cy !== ui.calYear || cm - 1 !== ui.calMonth) {
-        ui.calYear = cy;
-        ui.calMonth = cm - 1;
+      function openSyncModal() {
+        document.getElementById("syncCodeInput").value = syncCode;
+        document.getElementById("syncModal").classList.add("open");
       }
-      renderCalendar();
-    });
 
-    // 카드 버튼 액션 위임 (달력 상세 + 목록 공통)
-    document.body.addEventListener("click", e => {
-      const btn = e.target.closest("[data-action]");
-      if (!btn) return;
-      const id = btn.dataset.id;
-      const action = btn.dataset.action;
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
+      // 이벤트 연결
+      document.querySelectorAll(".nav-item").forEach(function (btn) {
+        btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+      });
 
-      if (action === "edit") {
-        openItemModal(id);
-      } else if (action === "book") {
-        openBookModal(id);
-      } else if (action === "visit") {
-        item.visited = true;
-        saveState();
-        renderAll();
-        showToast("방문 완료 처리되었습니다");
-      } else if (action === "unvisit") {
-        item.visited = false;
-        saveState();
-        renderAll();
-      } else if (action === "review") {
-        item.visited = true;
-        item.reviewDone = true;
-        saveState();
-        renderAll();
-        showToast("리뷰 완료! 수고하셨습니다 🎉");
-      } else if (action === "unreview") {
-        item.reviewDone = false;
-        saveState();
-        renderAll();
-      }
-    });
+      document.getElementById("chipPending").addEventListener("click", function () {
+        ui.listFilter = "pending";
+        switchTab("list");
+      });
+      document.getElementById("chipUrgent").addEventListener("click", function () {
+        ui.listFilter = "urgent";
+        switchTab("list");
+      });
 
-    // 목록 탭 필터/검색/정렬
-    document.getElementById("filterBar").addEventListener("click", e => {
-      const chip = e.target.closest(".filter-chip");
-      if (!chip) return;
-      ui.listFilter = chip.dataset.filter;
-      renderListTab();
-    });
-    document.getElementById("searchInput").addEventListener("input", e => {
-      ui.searchQuery = e.target.value.trim();
-      renderListTab();
-    });
-    document.getElementById("sortSelect").addEventListener("change", e => {
-      ui.sortBy = e.target.value;
-      renderListTab();
-    });
+      document.getElementById("prevMonthBtn").addEventListener("click", function () { moveMonth(-1); });
+      document.getElementById("nextMonthBtn").addEventListener("click", function () { moveMonth(1); });
+      document.getElementById("todayBtn").addEventListener("click", function () {
+        var now = new Date();
+        ui.calYear = now.getFullYear();
+        ui.calMonth = now.getMonth();
+        ui.selectedDate = formatDate(now);
+        renderCalendar();
+      });
 
-    // 통계 탭 컨트롤
-    document.querySelectorAll(".seg-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        ui.statMode = btn.dataset.mode;
+      var touchStartX = 0, touchStartY = 0, swipeValid = false;
+      var swipeArea = document.getElementById("calendarSwipeArea");
+      swipeArea.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) return;
+        var t = e.touches[0];
+        if (t.clientX < 25) { swipeValid = false; return; }
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        swipeValid = true;
+      }, { passive: true });
+      swipeArea.addEventListener("touchcancel", function () { swipeValid = false; }, { passive: true });
+      swipeArea.addEventListener("touchend", function (e) {
+        if (!swipeValid || e.changedTouches.length !== 1) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        var dy = e.changedTouches[0].clientY - touchStartY;
+        swipeValid = false;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          moveMonth(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      document.getElementById("calGrid").addEventListener("click", function (e) {
+        var cell = e.target.closest(".cal-cell");
+        if (!cell) return;
+        ui.selectedDate = cell.dataset.date;
+        var parts = ui.selectedDate.split("-");
+        var cy = Number(parts[0]);
+        var cm = Number(parts[1]);
+        if (cy !== ui.calYear || cm - 1 !== ui.calMonth) {
+          ui.calYear = cy;
+          ui.calMonth = cm - 1;
+        }
+        renderCalendar();
+      });
+
+      document.body.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        var id = btn.dataset.id;
+        var action = btn.dataset.action;
+        var item = state.items.find(function (i) { return i.id === id; });
+        if (!item) return;
+
+        if (action === "edit") {
+          openItemModal(id);
+        } else if (action === "book") {
+          openBookModal(id);
+        } else if (action === "visit") {
+          item.visited = true;
+          saveState(true);
+          renderAll();
+          showToast("방문 완료 처리되었습니다");
+        } else if (action === "unvisit") {
+          item.visited = false;
+          saveState(true);
+          renderAll();
+        } else if (action === "review") {
+          item.visited = true;
+          item.reviewDone = true;
+          saveState(true);
+          renderAll();
+          showToast("리뷰 완료! 수고하셨습니다 🎉");
+        } else if (action === "unreview") {
+          item.reviewDone = false;
+          saveState(true);
+          renderAll();
+        }
+      });
+
+      document.getElementById("filterBar").addEventListener("click", function (e) {
+        var chip = e.target.closest(".filter-chip");
+        if (!chip) return;
+        ui.listFilter = chip.dataset.filter;
+        renderListTab();
+      });
+      document.getElementById("searchInput").addEventListener("input", function (e) {
+        ui.searchQuery = e.target.value.trim();
+        renderListTab();
+      });
+      document.getElementById("sortSelect").addEventListener("change", function (e) {
+        ui.sortBy = e.target.value;
+        renderListTab();
+      });
+
+      document.querySelectorAll(".seg-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          ui.statMode = btn.dataset.mode;
+          renderStatsTab();
+        });
+      });
+      document.getElementById("statPrevBtn").addEventListener("click", function () {
+        if (ui.statMode === "month") {
+          ui.statMonth--;
+          if (ui.statMonth < 0) { ui.statMonth = 11; ui.statYear--; }
+        } else if (ui.statMode === "year") {
+          ui.statYear--;
+        }
         renderStatsTab();
       });
-    });
-    document.getElementById("statPrevBtn").addEventListener("click", () => {
-      if (ui.statMode === "month") {
-        ui.statMonth--;
-        if (ui.statMonth < 0) { ui.statMonth = 11; ui.statYear--; }
-      } else if (ui.statMode === "year") {
-        ui.statYear--;
-      }
-      renderStatsTab();
-    });
-    document.getElementById("statNextBtn").addEventListener("click", () => {
-      if (ui.statMode === "month") {
-        ui.statMonth++;
-        if (ui.statMonth > 11) { ui.statMonth = 0; ui.statYear++; }
-      } else if (ui.statMode === "year") {
-        ui.statYear++;
-      }
-      renderStatsTab();
-    });
-
-    // 일정 등록/수정 폼
-    document.getElementById("fabAddBtn").addEventListener("click", () => openItemModal());
-    document.getElementById("closeItemModal").addEventListener("click", () => {
-      document.getElementById("itemModal").classList.remove("open");
-    });
-    document.getElementById("fBookedToggle").addEventListener("change", e => {
-      document.getElementById("bookingDateRow").style.display = e.target.checked ? "grid" : "none";
-    });
-    document.getElementById("formPlatformWrap").addEventListener("click", e => {
-      const opt = e.target.closest(".plat-opt");
-      if (!opt) return;
-      renderFormPlatforms(opt.dataset.plat);
-    });
-
-    document.getElementById("itemForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const editId = document.getElementById("editItemId").value;
-      const isBooked = document.getElementById("fBookedToggle").checked;
-      const visitDate = isBooked ? document.getElementById("fVisitDate").value : "";
-      if (isBooked && !visitDate) {
-        showToast("방문 날짜를 선택해 주세요");
-        return;
-      }
-
-      const payload = {
-        store: document.getElementById("fStore").value.trim(),
-        platform: ui.selectedFormPlatform,
-        visitDate,
-        visitTime: isBooked ? document.getElementById("fVisitTime").value : "",
-        dueDate: document.getElementById("fDueDate").value,
-        amount: Number(document.getElementById("fAmount").value || 0),
-        link: document.getElementById("fLink").value.trim(),
-        memo: document.getElementById("fMemo").value.trim()
-      };
-
-      if (editId) {
-        const idx = state.items.findIndex(i => i.id === editId);
-        if (idx > -1) state.items[idx] = { ...state.items[idx], ...payload };
-        showToast("수정되었습니다");
-      } else {
-        state.items.unshift({
-          id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          ...payload,
-          visited: false,
-          reviewDone: false,
-          createdAt: Date.now()
-        });
-        showToast(isBooked ? "달력에 등록되었습니다" : "예약대기 목록에 저장되었습니다");
-      }
-
-      if (visitDate) {
-        ui.selectedDate = visitDate;
-        const [vy, vm] = visitDate.split("-").map(Number);
-        ui.calYear = vy;
-        ui.calMonth = vm - 1;
-      }
-
-      saveState();
-      document.getElementById("itemModal").classList.remove("open");
-      renderAll();
-    });
-
-    document.getElementById("deleteItemBtn").addEventListener("click", () => {
-      const editId = document.getElementById("editItemId").value;
-      if (!confirm("이 체험단 일정을 삭제할까요?")) return;
-      state.items = state.items.filter(i => i.id !== editId);
-      saveState();
-      document.getElementById("itemModal").classList.remove("open");
-      renderAll();
-      showToast("삭제되었습니다");
-    });
-
-    // 예약 확정 모달
-    document.getElementById("closeBookModal").addEventListener("click", () => {
-      document.getElementById("bookModal").classList.remove("open");
-    });
-    document.getElementById("bookForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const id = document.getElementById("bookItemId").value;
-      const item = state.items.find(i => i.id === id);
-      if (!item) return;
-      item.visitDate = document.getElementById("bVisitDate").value;
-      item.visitTime = document.getElementById("bVisitTime").value;
-      ui.selectedDate = item.visitDate;
-      const [vy, vm] = item.visitDate.split("-").map(Number);
-      ui.calYear = vy;
-      ui.calMonth = vm - 1;
-      saveState();
-      document.getElementById("bookModal").classList.remove("open");
-      switchTab("calendar");
-      showToast("예약 확정! 달력에 표시되었습니다");
-    });
-
-    // 설정 탭 이벤트
-    document.getElementById("addPlatformBtn").addEventListener("click", () => {
-      const input = document.getElementById("newPlatformInput");
-      const name = input.value.trim();
-      if (!name) return;
-      if (state.platforms.includes(name)) {
-        showToast("이미 있는 플랫폼입니다");
-        return;
-      }
-      state.platforms.push(name);
-      input.value = "";
-      saveState();
-      renderSettingsTab();
-      showToast("플랫폼이 추가되었습니다");
-    });
-
-    document.getElementById("platformManageList").addEventListener("click", e => {
-      const btn = e.target.closest("[data-del-plat]");
-      if (!btn) return;
-      if (state.platforms.length <= 1) {
-        showToast("최소 1개의 플랫폼은 남겨두어야 합니다");
-        return;
-      }
-      const target = btn.dataset.delPlat;
-      state.platforms = state.platforms.filter(p => p !== target);
-      saveState();
-      renderSettingsTab();
-    });
-
-    document.getElementById("hideCompletedToggle").addEventListener("change", e => {
-      state.settings.hideCompleted = e.target.checked;
-      saveState();
-      renderCalendar();
-    });
-
-    document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `체험단캘린더_백업_${todayStr}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
-
-    document.getElementById("importBtn").addEventListener("click", () => {
-      document.getElementById("importFileInput").click();
-    });
-
-    document.getElementById("importFileInput").addEventListener("change", e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const imported = JSON.parse(ev.target.result);
-          if (!Array.isArray(imported.items)) throw new Error();
-          state.items = imported.items;
-          if (Array.isArray(imported.platforms) && imported.platforms.length) state.platforms = imported.platforms;
-          if (imported.settings) state.settings = imported.settings;
-          saveState();
-          renderAll();
-          showToast("백업 데이터를 복원했습니다");
-        } catch {
-          showToast("올바른 백업 파일이 아닙니다");
+      document.getElementById("statNextBtn").addEventListener("click", function () {
+        if (ui.statMode === "month") {
+          ui.statMonth++;
+          if (ui.statMonth > 11) { ui.statMonth = 0; ui.statYear++; }
+        } else if (ui.statMode === "year") {
+          ui.statYear++;
         }
-      };
-      reader.readAsText(file);
-      e.target.value = "";
-    });
-
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
-      if (!confirm("정말 모든 체험단 일정을 삭제할까요?")) return;
-      if (!confirm("클라우드에 백업된 데이터도 함께 비워집니다. 진행할까요?")) return;
-      state.items = [];
-      saveState();
-      renderAll();
-      showToast("모든 데이터가 초기화되었습니다");
-    });
-
-    // 클라우드 동기화 모달
-    const openSyncModal = () => {
-      document.getElementById("syncCodeInput").value = syncCode;
-      document.getElementById("syncModal").classList.add("open");
-    };
-    document.getElementById("syncBadgeBtn").addEventListener("click", openSyncModal);
-    document.getElementById("openSyncModalBtn").addEventListener("click", openSyncModal);
-    document.getElementById("closeSyncModal").addEventListener("click", () => {
-      document.getElementById("syncModal").classList.remove("open");
-    });
-    document.getElementById("manualSyncBtn").addEventListener("click", () => {
-      if (!syncCode) { openSyncModal(); return; }
-      pullFromCloud(true);
-    });
-    document.getElementById("syncForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const code = document.getElementById("syncCodeInput").value.trim();
-      if (code.length < 4) return;
-      syncCode = code;
-      localStorage.setItem(SYNC_CODE_KEY, syncCode);
-      document.getElementById("syncModal").classList.remove("open");
-      renderSettingsTab();
-      await pullFromCloud(true);
-    });
-
-    // 바깥 영역 터치 시 모달 닫기
-    document.querySelectorAll(".modal-backdrop").forEach(bd => {
-      bd.addEventListener("click", e => {
-        if (e.target === bd) bd.classList.remove("open");
+        renderStatsTab();
       });
-    });
 
-    // 앱 초기화
-    loadLocal();
-    renderAll();
-    if (syncCode) {
-      pullFromCloud(false);
-    } else {
-      setTimeout(() => openSyncModal(), 400);
-    }
+      document.getElementById("fabAddBtn").addEventListener("click", function () { openItemModal(null); });
+      document.getElementById("closeItemModal").addEventListener("click", function () {
+        document.getElementById("itemModal").classList.remove("open");
+      });
+      document.getElementById("fBookedToggle").addEventListener("change", function (e) {
+        document.getElementById("bookingDateRow").style.display = e.target.checked ? "grid" : "none";
+      });
+      document.getElementById("formPlatformWrap").addEventListener("click", function (e) {
+        var opt = e.target.closest(".plat-opt");
+        if (!opt) return;
+        renderFormPlatforms(opt.dataset.plat);
+      });
+
+      document.getElementById("itemForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var editId = document.getElementById("editItemId").value;
+        var isBooked = document.getElementById("fBookedToggle").checked;
+        var visitDate = isBooked ? document.getElementById("fVisitDate").value : "";
+        if (isBooked && !visitDate) {
+          showToast("방문 날짜를 선택해 주세요");
+          return;
+        }
+
+        var payload = {
+          store: document.getElementById("fStore").value.trim(),
+          platform: ui.selectedFormPlatform,
+          visitDate: visitDate,
+          visitTime: isBooked ? document.getElementById("fVisitTime").value : "",
+          dueDate: document.getElementById("fDueDate").value,
+          amount: Number(document.getElementById("fAmount").value || 0),
+          link: document.getElementById("fLink").value.trim(),
+          memo: document.getElementById("fMemo").value.trim()
+        };
+
+        if (editId) {
+          var idx = state.items.findIndex(function (i) { return i.id === editId; });
+          if (idx > -1) state.items[idx] = Object.assign({}, state.items[idx], payload);
+          showToast("수정되었습니다");
+        } else {
+          state.items.unshift(Object.assign({
+            id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            visited: false,
+            reviewDone: false,
+            createdAt: Date.now()
+          }, payload));
+          showToast(isBooked ? "달력에 등록되었습니다" : "예약대기 목록에 저장되었습니다");
+        }
+
+        if (visitDate) {
+          ui.selectedDate = visitDate;
+          var parts = visitDate.split("-");
+          ui.calYear = Number(parts[0]);
+          ui.calMonth = Number(parts[1]) - 1;
+        }
+
+        saveState(true);
+        document.getElementById("itemModal").classList.remove("open");
+        renderAll();
+      });
+
+      document.getElementById("deleteItemBtn").addEventListener("click", function () {
+        var editId = document.getElementById("editItemId").value;
+        if (!confirm("이 체험단 일정을 삭제할까요?")) return;
+        state.items = state.items.filter(function (i) { return i.id !== editId; });
+        saveState(true);
+        document.getElementById("itemModal").classList.remove("open");
+        renderAll();
+        showToast("삭제되었습니다");
+      });
+
+      document.getElementById("closeBookModal").addEventListener("click", function () {
+        document.getElementById("bookModal").classList.remove("open");
+      });
+      document.getElementById("bookForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var id = document.getElementById("bookItemId").value;
+        var item = state.items.find(function (i) { return i.id === id; });
+        if (!item) return;
+        item.visitDate = document.getElementById("bVisitDate").value;
+        item.visitTime = document.getElementById("bVisitTime").value;
+        ui.selectedDate = item.visitDate;
+        var parts = item.visitDate.split("-");
+        ui.calYear = Number(parts[0]);
+        ui.calMonth = Number(parts[1]) - 1;
+        saveState(true);
+        document.getElementById("bookModal").classList.remove("open");
+        switchTab("calendar");
+        showToast("예약 확정! 달력에 표시되었습니다");
+      });
+
+      document.getElementById("addPlatformBtn").addEventListener("click", function () {
+        var input = document.getElementById("newPlatformInput");
+        var name = input.value.trim();
+        if (!name) return;
+        if (state.platforms.indexOf(name) !== -1) {
+          showToast("이미 있는 플랫폼입니다");
+          return;
+        }
+        state.platforms.push(name);
+        input.value = "";
+        saveState(true);
+        renderSettingsTab();
+        showToast("플랫폼이 추가되었습니다");
+      });
+
+      document.getElementById("platformManageList").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-del-plat]");
+        if (!btn) return;
+        if (state.platforms.length <= 1) {
+          showToast("최소 1개의 플랫폼은 남겨두어야 합니다");
+          return;
+        }
+        var target = btn.getAttribute("data-del-plat");
+        state.platforms = state.platforms.filter(function (p) { return p !== target; });
+        saveState(true);
+        renderSettingsTab();
+      });
+
+      document.getElementById("hideCompletedToggle").addEventListener("change", function (e) {
+        state.settings.hideCompleted = e.target.checked;
+        saveState(true);
+        renderCalendar();
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", function () {
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "체험단캘린더_백업_" + getTodayStr() + ".json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      document.getElementById("importBtn").addEventListener("click", function () {
+        document.getElementById("importFileInput").click();
+      });
+
+      document.getElementById("importFileInput").addEventListener("change", function (e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported.items)) throw new Error();
+            state.items = imported.items;
+            if (Array.isArray(imported.platforms) && imported.platforms.length) {
+              state.platforms = imported.platforms;
+            }
+            if (imported.settings) state.settings = imported.settings;
+            saveState(true);
+            renderAll();
+            showToast("백업 데이터를 복원했습니다");
+          } catch (err) {
+            showToast("올바른 백업 파일이 아닙니다");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("resetAllBtn").addEventListener("click", function () {
+        if (!confirm("정말 모든 체험단 일정을 삭제할까요?")) return;
+        if (!confirm("클라우드에 백업된 데이터도 함께 비워집니다. 진행할까요?")) return;
+        state.items = [];
+        saveState(true);
+        renderAll();
+        showToast("모든 데이터가 초기화되었습니다");
+      });
+
+      document.getElementById("syncBadgeBtn").addEventListener("click", openSyncModal);
+      document.getElementById("openSyncModalBtn").addEventListener("click", openSyncModal);
+      document.getElementById("closeSyncModal").addEventListener("click", function () {
+        document.getElementById("syncModal").classList.remove("open");
+      });
+      document.getElementById("manualSyncBtn").addEventListener("click", function () {
+        if (!syncCode) { openSyncModal(); return; }
+        pullFromCloud(true);
+      });
+      document.getElementById("syncForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var code = document.getElementById("syncCodeInput").value.trim();
+        if (code.length < 4) return;
+        syncCode = code;
+        try {
+          localStorage.setItem(SYNC_CODE_KEY, syncCode);
+        } catch (err) {
+          console.error(err);
+        }
+        document.getElementById("syncModal").classList.remove("open");
+        renderSettingsTab();
+        await pullFromCloud(true);
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach(function (bd) {
+        bd.addEventListener("click", function (e) {
+          if (e.target === bd) bd.classList.remove("open");
+        });
+      });
+
+      // 초기 실행 (Firebase 응답 기다리지 않고 화면 먼저 즉시 렌더링)
+      loadLocal();
+      renderAll();
+      if (syncCode) {
+        pullFromCloud(false);
+      } else {
+        setTimeout(function () { openSyncModal(); }, 400);
+      }
+    })();
   </script>
 </body>
 </html>
