@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="체험단달력" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <title>블로그 체험단 캘린더</title>
+  <style>
+    :root {
+      --bg: #F2F4F6;
+      --surface: #FFFFFF;
+      --text-primary: #191F28;
+      --text-secondary: #4E5968;
+      --text-muted: #8B95A1;
+      --border: #E5E8EB;
+      --blue: #3182F6;
+      --blue-bg: #E8F3FF;
+      --red: #F04452;
+      --red-bg: #FFEBEE;
+      --orange: #F59E0B;
+      --orange-bg: #FEF3C7;
+      --green: #00B493;
+      --green-bg: #E6F8F4;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --nav-height: 58px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      touch-action: manipulation;
+      overscroll-behavior-y: none;
+      height: 100%;
+    }
+
+    /* 아이폰 입력창 자동 확대 방지 (16px 고정) */
+    input, select, textarea, button {
+      font-family: inherit;
+      font-size: 16px;
+    }
+
+    input[type="date"], input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 46px;
+      line-height: 1.2;
+      background-color: #F9FAFB;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px);
+    }
+
+    /* 상단 헤더 */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: calc(var(--safe-top) + 10px) 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      margin: 0;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #CBD5E1;
+    }
+    .sync-dot.synced { background: var(--green); }
+    .sync-dot.syncing { background: var(--blue); animation: pulse 1s infinite; }
+    .sync-dot.error { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* 탭 컨텐츠 */
+    .tab-view {
+      display: none;
+      flex: 1;
+      padding: 12px 14px 24px;
+    }
+    .tab-view.active {
+      display: block;
+    }
+
+    /* 상단 1줄 요약 칩 바 */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .summary-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .summary-chip:active { transform: scale(0.98); }
+
+    .summary-chip .label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .summary-chip .count {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .summary-chip.pending .count { color: #D97706; }
+    .summary-chip.urgent .count { color: var(--red); }
+
+    /* 달력 카드 (화면 중앙 비중 확보) */
+    .calendar-card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 14px 10px 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      margin-bottom: 12px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 12px;
+    }
+
+    .cal-month-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cal-month-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      min-width: 102px;
+      text-align: center;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: none;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { background: #E5E8EB; }
+
+    .today-btn {
+      border: none;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .cal-weekdays div:first-child { color: var(--red); }
+    .cal-weekdays div:last-child { color: var(--blue); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      touch-action: pan-y;
+    }
+
+    .cal-cell {
+      min-height: 74px;
+      border-radius: 10px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      overflow: hidden;
+    }
+    .cal-cell.other-month { opacity: 0.3; }
+    .cal-cell.selected {
+      background: #F4F9FF;
+      border-color: var(--blue);
+    }
+
+    .cal-day-num {
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+      margin: 0 auto 2px;
+      border-radius: 50%;
+    }
+    .cal-cell.sun .cal-day-num { color: var(--red); }
+    .cal-cell.sat .cal-day-num { color: var(--blue); }
+    .cal-cell.today .cal-day-num {
+      background: var(--text-primary);
+      color: #FFFFFF !important;
+    }
+
+    .cal-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 4px;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+    .cal-badge.visit { background: var(--blue-bg); color: var(--blue); }
+    .cal-badge.due { background: var(--red-bg); color: var(--red); }
+    .cal-badge.done {
+      background: #F2F4F6;
+      color: #9CA3AF;
+      text-decoration: line-through;
+    }
+    .cal-more {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* 선택 날짜 상세 영역 */
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 4px 8px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* 일정 카드 */
+    .item-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+    .item-card.completed {
+      opacity: 0.72;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .pill.platform { background: #F2F4F6; color: var(--text-secondary); }
+    .pill.status-pending { background: var(--orange-bg); color: #B45309; }
+    .pill.status-booked { background: var(--blue-bg); color: var(--blue); }
+    .pill.status-visited { background: var(--red-bg); color: var(--red); }
+    .pill.status-done { background: var(--green-bg); color: var(--green); }
+    .pill.dday { background: #FFF0F1; color: var(--red); }
+
+    .store-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin: 0;
+      letter-spacing: -0.3px;
+    }
+    .item-card.completed .store-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .edit-btn {
+      border: none;
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .card-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .card-memo {
+      background: #F9FAFB;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      text-decoration: none;
+      margin-bottom: 10px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      flex: 1;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .action-btn:active { transform: scale(0.98); }
+    .action-btn.primary { background: var(--blue); color: #FFF; }
+    .action-btn.orange { background: #F59E0B; color: #FFF; }
+    .action-btn.green { background: var(--green); color: #FFF; }
+    .action-btn.ghost { background: var(--bg); color: var(--text-secondary); }
+
+    /* 빈 화면 */
+    .empty-box {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .empty-box strong {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    /* 목록 탭 필터 & 검색 */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .search-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    .sort-select {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 0 10px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .filter-scroll::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+
+    /* 통계 탭 */
+    .seg-control {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #E5E8EB;
+      padding: 3px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 0;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .period-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .period-title {
+      font-size: 16px;
+      font-weight: 800;
+      min-width: 110px;
+      text-align: center;
+    }
+
+    .stat-hero {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .stat-hero .sub { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .stat-hero .amount {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin: 4px 0 14px;
+      letter-spacing: -0.6px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .stat-mini .k { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .stat-mini .v { font-size: 16px; font-weight: 800; margin-top: 3px; }
+
+    .stat-card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .stat-card h3 {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* 막대 그래프 (월별/연도별) */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 150px;
+      padding-top: 18px;
+    }
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      min-width: 0;
+    }
+    .bar-val {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .bar-track {
+      width: 100%;
+      max-width: 24px;
+      flex: 1;
+      background: #F2F4F6;
+      border-radius: 6px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    .bar-fill {
+      width: 100%;
+      background: var(--blue);
+      border-radius: 6px;
+      min-height: 2px;
+      transition: height 0.3s;
+    }
+    .bar-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    /* 플랫폼 비중 */
+    .plat-row {
+      margin-bottom: 11px;
+    }
+    .plat-row:last-child { margin-bottom: 0; }
+    .plat-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .plat-bar-bg {
+      height: 8px;
+      background: #F2F4F6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .plat-bar-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+    }
+
+    /* 설정 탭 */
+    .setting-card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .setting-card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-row:first-of-type { padding-top: 0; }
+    .setting-label { font-size: 14px; font-weight: 700; }
+    .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .manage-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .manage-chip button {
+      border: none;
+      background: #D1D6DB;
+      color: #FFF;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 12px;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+    }
+    .inline-form input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #F9FAFB;
+      outline: none;
+    }
+    .inline-form button {
+      border: none;
+      background: var(--blue);
+      color: #FFF;
+      font-weight: 700;
+      padding: 0 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 토글 스위치 */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #D1D6DB;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background: #FFF;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: var(--blue); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    /* 플로팅 + 버튼 */
+    .fab {
+      position: fixed;
+      right: max(18px, calc(50% - 222px));
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      background: var(--blue);
+      color: #FFF;
+      font-size: 28px;
+      font-weight: 400;
+      box-shadow: 0 6px 18px rgba(49, 130, 246, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 40;
+    }
+    .fab:active { transform: scale(0.94); }
+
+    /* 하단 4탭 네비게이션 (iOS Safe Area 대응) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 0 calc(var(--safe-bottom) + 6px);
+      z-index: 45;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .nav-item.active { color: var(--text-primary); }
+    .nav-item svg { width: 22px; height: 22px; stroke-width: 2; }
+
+    /* 모달 / 바텀시트 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(var(--safe-bottom) + 20px);
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .close-btn {
+      border: none;
+      background: var(--bg);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .form-input, .form-textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #F9FAFB;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--blue);
+      background: #FFF;
+    }
+    .form-textarea { min-height: 76px; resize: vertical; }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .plat-select-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .plat-opt {
+      border: 1px solid var(--border);
+      background: #FFF;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .plat-opt.active {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #F9FAFB;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-submit {
+      flex: 1;
+      background: var(--blue);
+      color: #FFF;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 22px);
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(25, 31, 40, 0.92);
+      color: #FFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.22s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 헤더 -->
+    <header class="top-header">
+      <div class="header-left">
+        <h1 class="app-title">체험단 캘린더</h1>
+      </div>
+      <button class="sync-badge" id="syncBadgeBtn" type="button">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncText">동기화 미설정</span>
+      </button>
+    </header>
+
+    <!-- 1. 달력 탭 -->
+    <section id="tab-calendar" class="tab-view active">
+      <div class="summary-bar">
+        <div class="summary-chip pending" id="chipPending">
+          <span class="label">📌 예약대기</span>
+          <span class="count" id="countPending">0건</span>
+        </div>
+        <div class="summary-chip urgent" id="chipUrgent">
+          <span class="label">🔥 마감임박</span>
+          <span class="count" id="countUrgent">0건</span>
+        </div>
+      </div>
+
+      <div class="calendar-card" id="calendarSwipeArea">
+        <div class="cal-header">
+          <div class="cal-month-nav">
+            <button class="icon-btn" id="prevMonthBtn" type="button">‹</button>
+            <div class="cal-month-title" id="calMonthTitle"></div>
+            <button class="icon-btn" id="nextMonthBtn" type="button">›</button>
+          </div>
+          <button class="today-btn" id="todayBtn" type="button">오늘</button>
+        </div>
+        <div class="cal-weekdays">
+          <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div class="section-title-row">
+        <div class="section-title" id="selectedDateTitle"></div>
+        <div class="section-sub" id="selectedDateCount"></div>
+      </div>
+      <div id="dayDetailList"></div>
+    </section>
+
+    <!-- 2. 목록 탭 -->
+    <section id="tab-list" class="tab-view">
+      <div class="search-row">
+        <input type="text" id="searchInput" class="search-input" placeholder="상호명 또는 플랫폼 검색" />
+        <select id="sortSelect" class="sort-select">
+          <option value="due">마감임박순</option>
+          <option value="recent">최신등록순</option>
+        </select>
+      </div>
+      <div class="filter-scroll" id="filterBar"></div>
+      <div id="allItemList"></div>
+    </section>
+
+    <!-- 3. 통계 탭 -->
+    <section id="tab-stats" class="tab-view">
+      <div class="seg-control">
+        <button class="seg-btn active" data-mode="month" type="button">월간</button>
+        <button class="seg-btn" data-mode="year" type="button">연간</button>
+        <button class="seg-btn" data-mode="all" type="button">전체</button>
+      </div>
+      <div class="period-nav" id="statPeriodNav">
+        <button class="icon-btn" id="statPrevBtn" type="button">‹</button>
+        <div class="period-title" id="statPeriodTitle"></div>
+        <button class="icon-btn" id="statNextBtn" type="button">›</button>
+      </div>
+      <div id="statsContent"></div>
+    </section>
+
+    <!-- 4. 설정 탭 -->
+    <section id="tab-settings" class="tab-view">
+      <div class="setting-card">
+        <h3>☁️ 아이폰 클라우드 자동 백업</h3>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">동기화 코드</div>
+            <div class="setting-desc" id="currentSyncCodeLabel">설정되지 않음</div>
+          </div>
+          <button class="edit-btn" id="openSyncModalBtn" type="button">변경</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">수동 동기화</div>
+            <div class="setting-desc">클라우드에서 최신 데이터를 다시 불러옵니다</div>
+          </div>
+          <button class="edit-btn" id="manualSyncBtn" type="button">불러오기</button>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <h3>🏷️ 체험단 플랫폼 관리</h3>
+        <div class="chip-wrap" id="platformManageList"></div>
+        <div class="inline-form">
+          <input type="text" id="newPlatformInput" placeholder="새 플랫폼명 입력" />
+          <button type="button" id="addPlatformBtn">추가</button>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <h3>📅 달력 표시</h3>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">완료된 일정 달력에서 숨기기</div>
+            <div class="setting-desc">리뷰 완료 건을 달력 칸에서 안 보이게 합니다</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="hideCompletedToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <h3>💾 데이터 관리</h3>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">JSON 파일 백업</div>
+            <div class="setting-desc">현재 일정을 파일로 저장합니다</div>
+          </div>
+          <button class="edit-btn" id="exportBtn" type="button">내보내기</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">JSON 파일 복원</div>
+            <div class="setting-desc">저장해둔 백업 파일을 불러옵니다</div>
+          </div>
+          <button class="edit-btn" id="importBtn" type="button">불러오기</button>
+          <input type="file" id="importFileInput" accept=".json" style="display:none" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" style="color:var(--red)">전체 데이터 초기화</div>
+            <div class="setting-desc">모든 체험단 일정을 삭제합니다</div>
+          </div>
+          <button class="edit-btn" id="resetAllBtn" style="color:var(--red);background:var(--red-bg)" type="button">초기화</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 플로팅 추가 버튼 -->
+    <button class="fab" id="fabAddBtn" type="button" aria-label="일정 추가">+</button>
+
+    <!-- 하단 4탭 바 -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="calendar" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>달력</span>
+      </button>
+      <button class="nav-item" data-tab="list" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>목록</span>
+      </button>
+      <button class="nav-item" data-tab="stats" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>통계</span>
+      </button>
+      <button class="nav-item" data-tab="settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>설정</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 일정 등록/수정 모달 -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="itemModalTitle">새 체험단 등록</h2>
+        <button class="close-btn" id="closeItemModal" type="button">×</button>
+      </div>
+      <form id="itemForm">
+        <input type="hidden" id="editItemId" />
+        <div class="form-group">
+          <label class="form-label">상호명 *</label>
+          <input type="text" id="fStore" class="form-input" placeholder="예: 성수 파스타 공방" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">플랫폼 *</label>
+          <div class="plat-select-wrap" id="formPlatformWrap"></div>
+        </div>
+        <div class="toggle-box">
+          <div>
+            <div class="setting-label">방문 예약을 이미 잡았나요?</div>
+            <div class="setting-desc">꺼두면 '예약대기' 목록에 먼저 저장됩니다</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="fBookedToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="form-row-2" id="bookingDateRow" style="display:none; margin-bottom:14px;">
+          <div>
+            <label class="form-label">방문 날짜 *</label>
+            <input type="date" id="fVisitDate" class="form-input" />
+          </div>
+          <div>
+            <label class="form-label">예약 시간</label>
+            <input type="time" id="fVisitTime" class="form-input" />
+          </div>
+        </div>
+        <div class="form-row-2" style="margin-bottom:14px;">
+          <div>
+            <label class="form-label">리뷰 마감일 *</label>
+            <input type="date" id="fDueDate" class="form-input" required />
+          </div>
+          <div>
+            <label class="form-label">제공 금액 (원)</label>
+            <input type="number" id="fAmount" class="form-input" inputmode="numeric" placeholder="예: 50000" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">예약/지도 링크 (선택)</label>
+          <input type="url" id="fLink" class="form-input" placeholder="https://..." />
+        </div>
+        <div class="form-group">
+          <label class="form-label">가이드 메모 (선택)</label>
+          <textarea id="fMemo" class="form-textarea" placeholder="필수 키워드, 사진 장수, 동반 인원 등"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-danger" id="deleteItemBtn" style="display:none">삭제</button>
+          <button type="submit" class="btn-submit">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 예약 확정 미니 모달 -->
+  <div class="modal-backdrop" id="bookModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">방문 예약 확정</h2>
+        <button class="close-btn" id="closeBookModal" type="button">×</button>
+      </div>
+      <p id="bookModalStore" style="margin:0 0 14px; font-weight:700; color:var(--blue); font-size:15px;"></p>
+      <form id="bookForm">
+        <input type="hidden" id="bookItemId" />
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">방문 날짜 *</label>
+            <input type="date" id="bVisitDate" class="form-input" required />
+          </div>
+          <div>
+            <label class="form-label">예약 시간</label>
+            <input type="time" id="bVisitTime" class="form-input" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn-submit">달력에 등록하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 클라우드 동기화 코드 모달 -->
+  <div class="modal-backdrop" id="syncModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">☁️ 클라우드 동기화 설정</h2>
+        <button class="close-btn" id="closeSyncModal" type="button">×</button>
+      </div>
+      <p style="margin:0 0 14px; font-size:13px; color:var(--text-secondary); line-height:1.5;">
+        아이폰에서 7일 이상 접속하지 않아도 일정이 사라지지 않도록 자동 백업합니다.<br/>
+        <strong>나만 아는 전용 코드(4자 이상)</strong>를 입력해 주세요. 나중에 폰을 바꿔도 같은 코드를 넣으면 그대로 복구됩니다.
+      </p>
+      <form id="syncForm">
+        <div class="form-group">
+          <label class="form-label">전용 동기화 코드 (영문/숫자 4자 이상)</label>
+          <input type="text" id="syncCodeInput" class="form-input" placeholder="예: myblog2027" minlength="4" required />
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn-submit">연결 및 자동 동기화</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCjijHr4Ik4ZUqM46eyJipDCmioFFwbV7c",
+      authDomain: "chehermdan.firebaseapp.com",
+      projectId: "chehermdan",
+      storageBucket: "chehermdan.firebasestorage.app",
+      messagingSenderId: "729524524779",
+      appId: "1:729524524779:web:66fea6b21e9f1ea2a550ae"
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const db = getFirestore(fbApp);
+
+    const STORAGE_KEY = "blog_exp_cal_v2";
+    const SYNC_CODE_KEY = "blog_exp_sync_code_v2";
+    const DEFAULT_PLATFORMS = ["레뷰", "리뷰노트", "강남맛집", "디너의여왕", "미블", "기타"];
+
+    const today = new Date();
+    const todayStr = formatDate(today);
+
+    let state = {
+      items: [],
+      platforms: [...DEFAULT_PLATFORMS],
+      settings: { hideCompleted: false },
+      updatedAt: 0
+    };
+
+    let ui = {
+      tab: "calendar",
+      calYear: today.getFullYear(),
+      calMonth: today.getMonth(), // 0-11
+      selectedDate: todayStr,
+      listFilter: "all",
+      searchQuery: "",
+      sortBy: "due",
+      statMode: "month",
+      statYear: today.getFullYear(),
+      statMonth: today.getMonth(),
+      selectedFormPlatform: DEFAULT_PLATFORMS[0]
+    };
+
+    let syncCode = localStorage.getItem(SYNC_CODE_KEY) || "";
+    let syncTimer = null;
+
+    // 유틸리티
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function diffDays(targetStr) {
+      if (!targetStr) return 999;
+      const a = new Date(todayStr + "T00:00:00");
+      const b = new Date(targetStr + "T00:00:00");
+      return Math.round((b - a) / 86400000);
+    }
+
+    function formatMoney(n) {
+      return Number(n || 0).toLocaleString("ko-KR") + "원";
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function getItemStatus(item) {
+      if (item.reviewDone) return "done";
+      if (item.visited) return "visited";
+      if (item.visitDate) return "booked";
+      return "pending";
+    }
+
+    async function hashCode(code) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("blogcal_" + code.trim()));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    // 로컬 & 클라우드 저장
+    function setSyncUI(status, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      dot.className = "sync-dot " + status;
+      label.textContent = text;
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.items = Array.isArray(parsed.items) ? parsed.items : [];
+          state.platforms = Array.isArray(parsed.platforms) && parsed.platforms.length ? parsed.platforms : [...DEFAULT_PLATFORMS];
+          state.settings = parsed.settings || { hideCompleted: false };
+          state.updatedAt = parsed.updatedAt || 0;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveState(triggerCloud = true) {
+      state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (triggerCloud && syncCode) {
+        setSyncUI("syncing", "저장 중...");
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => pushToCloud(), 400);
+      }
+    }
+
+    async function pushToCloud() {
+      if (!syncCode) return;
+      try {
+        const docId = await hashCode(syncCode);
+        await setDoc(doc(db, "calendars", docId), {
+          items: state.items,
+          platforms: state.platforms,
+          settings: state.settings,
+          updatedAt: state.updatedAt
+        });
+        setSyncUI("synced", "클라우드 동기화");
+      } catch (err) {
+        console.error("Cloud push error:", err);
+        setSyncUI("error", "동기화 오류");
+      }
+    }
+
+    async function pullFromCloud(showMsg = false) {
+      if (!syncCode) {
+        setSyncUI("", "동기화 미설정");
+        return;
+      }
+      setSyncUI("syncing", "불러오는 중...");
+      try {
+        const docId = await hashCode(syncCode);
+        const snap = await getDoc(doc(db, "calendars", docId));
+        if (snap.exists()) {
+          const cloud = snap.data();
+          const localEmpty = state.items.length === 0;
+          if (localEmpty || (cloud.updatedAt || 0) > (state.updatedAt || 0)) {
+            state.items = Array.isArray(cloud.items) ? cloud.items : [];
+            state.platforms = Array.isArray(cloud.platforms) && cloud.platforms.length ? cloud.platforms : [...DEFAULT_PLATFORMS];
+            state.settings = cloud.settings || { hideCompleted: false };
+            state.updatedAt = cloud.updatedAt || Date.now();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+            if (showMsg) showToast("클라우드 데이터를 불러왔습니다");
+          } else if ((state.updatedAt || 0) > (cloud.updatedAt || 0)) {
+            await pushToCloud();
+          }
+          setSyncUI("synced", "클라우드 동기화");
+        } else {
+          // 최초 코드 생성 시 로컬 데이터 업로드
+          await pushToCloud();
+          if (showMsg) showToast("새 클라우드 공간에 연결되었습니다");
+        }
+      } catch (err) {
+        console.error("Cloud pull error:", err);
+        setSyncUI("error", "연결 확인 필요");
+        if (showMsg) showToast("Firestore 규칙 설정을 확인해 주세요");
+      }
+    }
+
+    // 렌더링: 요약 바
+    function renderSummary() {
+      const pending = state.items.filter(i => getItemStatus(i) === "pending").length;
+      const urgent = state.items.filter(i => !i.reviewDone && diffDays(i.dueDate) <= 3).length;
+      document.getElementById("countPending").textContent = `${pending}건`;
+      document.getElementById("countUrgent").textContent = `${urgent}건`;
+    }
+
+    // 렌더링: 달력
+    function renderCalendar() {
+      const y = ui.calYear;
+      const m = ui.calMonth;
+      document.getElementById("calMonthTitle").textContent = `${y}년 ${m + 1}월`;
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const lastDate = new Date(y, m + 1, 0).getDate();
+      const prevLastDate = new Date(y, m, 0).getDate();
+
+      // 날짜별 이벤트 매핑
+      const eventMap = {};
+      const pushEvt = (dateStr, evt) => {
+        if (!dateStr) return;
+        if (!eventMap[dateStr]) eventMap[dateStr] = [];
+        eventMap[dateStr].push(evt);
+      };
+
+      state.items.forEach(item => {
+        if (state.settings.hideCompleted && item.reviewDone) return;
+        if (item.visitDate) {
+          pushEvt(item.visitDate, {
+            type: item.reviewDone ? "done" : "visit",
+            label: (item.visitTime ? item.visitTime.slice(0, 5) + " " : "") + item.store
+          });
+        }
+        if (item.dueDate) {
+          pushEvt(item.dueDate, {
+            type: item.reviewDone ? "done" : "due",
+            label: "마감 " + item.store
+          });
+        }
+      });
+
+      const cells = [];
+      const totalCells = Math.ceil((firstDay + lastDate) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let other = false;
+        if (i < firstDay) {
+          cellDate = new Date(y, m - 1, prevLastDate - firstDay + i + 1);
+          other = true;
+        } else if (i >= firstDay + lastDate) {
+          cellDate = new Date(y, m + 1, i - (firstDay + lastDate) + 1);
+          other = true;
+        } else {
+          cellDate = new Date(y, m, i - firstDay + 1);
+        }
+
+        const dateStr = formatDate(cellDate);
+        const dow = cellDate.getDay();
+        const isToday = dateStr === todayStr;
+        const isSelected = dateStr === ui.selectedDate;
+        const evts = eventMap[dateStr] || [];
+
+        let cls = "cal-cell";
+        if (other) cls += " other-month";
+        if (dow === 0) cls += " sun";
+        if (dow === 6) cls += " sat";
+        if (isToday) cls += " today";
+        if (isSelected) cls += " selected";
+
+        const badgesHtml = evts.slice(0, 3).map(e =>
+          `<div class="cal-badge ${e.type}">${escapeHtml(e.label)}</div>`
+        ).join("");
+        const moreHtml = evts.length > 3 ? `<div class="cal-more">+${evts.length - 3}</div>` : "";
+
+        cells.push(`
+          <div class="${cls}" data-date="${dateStr}">
+            <div class="cal-day-num">${cellDate.getDate()}</div>
+            ${badgesHtml}
+            ${moreHtml}
+          </div>
+        `);
+      }
+
+      document.getElementById("calGrid").innerHTML = cells.join("");
+      renderDayDetail();
+    }
+
+    // 렌더링: 선택 날짜 상세 카드
+    function renderDayDetail() {
+      const d = new Date(ui.selectedDate + "T00:00:00");
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      document.getElementById("selectedDateTitle").textContent =
+        `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+
+      const list = state.items.filter(i => i.visitDate === ui.selectedDate || i.dueDate === ui.selectedDate);
+      document.getElementById("selectedDateCount").textContent = `${list.length}건`;
+
+      const container = document.getElementById("dayDetailList");
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box">
+            <strong>등록된 체험단 일정이 없어요</strong>
+            우측 하단 + 버튼을 눌러 당첨 내역을 등록해 보세요.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(item => buildItemCard(item, ui.selectedDate)).join("");
+    }
+
+    function buildItemCard(item, contextDate = null) {
+      const status = getItemStatus(item);
+      const dDay = diffDays(item.dueDate);
+      const statusMap = {
+        pending: { cls: "status-pending", label: "예약대기" },
+        booked: { cls: "status-booked", label: "방문예정" },
+        visited: { cls: "status-visited", label: "리뷰대기" },
+        done: { cls: "status-done", label: "리뷰완료" }
+      };
+
+      let dDayPill = "";
+      if (!item.reviewDone && item.dueDate) {
+        if (dDay < 0) dDayPill = `<span class="pill dday">마감 D+${Math.abs(dDay)}</span>`;
+        else if (dDay === 0) dDayPill = `<span class="pill dday">오늘 마감</span>`;
+        else if (dDay <= 3) dDayPill = `<span class="pill dday">마감 D-${dDay}</span>`;
+      }
+
+      let contextPill = "";
+      if (contextDate) {
+        if (item.visitDate === contextDate && item.dueDate === contextDate) {
+          contextPill = `<span class="pill status-booked">방문·마감일</span>`;
+        } else if (item.visitDate === contextDate) {
+          contextPill = `<span class="pill status-booked">방문일</span>`;
+        } else if (item.dueDate === contextDate) {
+          contextPill = `<span class="pill status-visited">마감일</span>`;
+        }
+      }
+
+      const visitText = item.visitDate
+        ? `📅 방문: ${item.visitDate}${item.visitTime ? " " + item.visitTime.slice(0, 5) : ""}`
+        : `⏳ 방문 예약 미확정`;
+
+      const amountText = item.amount ? ` · 💰 ${formatMoney(item.amount)}` : "";
+
+      let actionButtons = "";
+      if (status === "pending") {
+        actionButtons = `<button class="action-btn orange" data-action="book" data-id="${item.id}" type="button">예약 확정하기</button>`;
+      } else if (status === "booked") {
+        actionButtons = `
+          <button class="action-btn primary" data-action="visit" data-id="${item.id}" type="button">방문 완료</button>
+          <button class="action-btn green" data-action="review" data-id="${item.id}" type="button">리뷰 완료</button>
+        `;
+      } else if (status === "visited") {
+        actionButtons = `
+          <button class="action-btn ghost" data-action="unvisit" data-id="${item.id}" type="button">방문 취소</button>
+          <button class="action-btn green" data-action="review" data-id="${item.id}" type="button">리뷰 완료</button>
+        `;
+      } else {
+        actionButtons = `<button class="action-btn ghost" data-action="unreview" data-id="${item.id}" type="button">완료 되돌리기</button>`;
+      }
+
+      return `
+        <div class="item-card ${status === "done" ? "completed" : ""}">
+          <div class="card-top">
+            <div>
+              <div class="tag-row">
+                <span class="pill platform">${escapeHtml(item.platform)}</span>
+                <span class="pill ${statusMap[status].cls}">${statusMap[status].label}</span>
+                ${contextPill}
+                ${dDayPill}
+              </div>
+              <h4 class="store-name">${escapeHtml(item.store)}</h4>
+            </div>
+            <button class="edit-btn" data-action="edit" data-id="${item.id}" type="button">수정</button>
+          </div>
+          <div class="card-meta">
+            <div>${visitText}</div>
+            <div>📝 마감: ${item.dueDate || "-"}${amountText}</div>
+          </div>
+          ${item.link ? `<a class="card-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">🔗 예약/지도 링크 열기 →</a>` : ""}
+          ${item.memo ? `<div class="card-memo">${escapeHtml(item.memo)}</div>` : ""}
+          <div class="card-actions">${actionButtons}</div>
+        </div>
+      `;
+    }
+
+    // 렌더링: 목록 탭
+    function renderListTab() {
+      const filters = [
+        { key: "all", label: "전체" },
+        { key: "pending", label: "예약대기" },
+        { key: "booked", label: "방문예정" },
+        { key: "visited", label: "리뷰대기" },
+        { key: "urgent", label: "마감임박" },
+        { key: "done", label: "완료" }
+      ];
+
+      document.getElementById("filterBar").innerHTML = filters.map(f =>
+        `<button class="filter-chip ${ui.listFilter === f.key ? "active" : ""}" data-filter="${f.key}" type="button">${f.label}</button>`
+      ).join("");
+
+      let filtered = state.items.filter(item => {
+        const st = getItemStatus(item);
+        if (ui.listFilter === "urgent") {
+          if (item.reviewDone || diffDays(item.dueDate) > 3) return false;
+        } else if (ui.listFilter !== "all" && st !== ui.listFilter) {
+          return false;
+        }
+        if (ui.searchQuery) {
+          const q = ui.searchQuery.toLowerCase();
+          if (!item.store.toLowerCase().includes(q) && !item.platform.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (ui.sortBy === "due") {
+          if (a.reviewDone !== b.reviewDone) return a.reviewDone ? 1 : -1;
+          return (a.dueDate || "9999-99-99").localeCompare(b.dueDate || "9999-99-99");
+        }
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      const container = document.getElementById("allItemList");
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-box"><strong>해당하는 체험단이 없어요</strong>필터를 바꾸거나 새 일정을 등록해 보세요.</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(item => buildItemCard(item)).join("");
+    }
+
+    // 렌더링: 통계 탭 (월간 / 연간 / 전체)
+    function renderStatsTab() {
+      document.querySelectorAll(".seg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === ui.statMode);
+      });
+
+      const nav = document.getElementById("statPeriodNav");
+      const titleEl = document.getElementById("statPeriodTitle");
+      if (ui.statMode === "all") {
+        nav.style.display = "none";
+      } else {
+        nav.style.display = "flex";
+        titleEl.textContent = ui.statMode === "month"
+          ? `${ui.statYear}년 ${ui.statMonth + 1}월`
+          : `${ui.statYear}년`;
+      }
+
+      const getRefDate = item => item.visitDate || item.dueDate || "";
+
+      const targetItems = state.items.filter(item => {
+        const d = getRefDate(item);
+        if (!d) return ui.statMode === "all";
+        const [iy, im] = d.split("-").map(Number);
+        if (ui.statMode === "month") return iy === ui.statYear && (im - 1) === ui.statMonth;
+        if (ui.statMode === "year") return iy === ui.statYear;
+        return true;
+      });
+
+      const totalAmount = targetItems.reduce((s, i) => s + Number(i.amount || 0), 0);
+      const totalCount = targetItems.length;
+      const doneCount = targetItems.filter(i => i.reviewDone).length;
+      const rate = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      let thirdLabel = "리뷰 완료율";
+      let thirdVal = `${rate}%`;
+      if (ui.statMode === "year") {
+        thirdLabel = "월평균 혜택";
+        thirdVal = formatMoney(Math.round(totalAmount / 12));
+      }
+
+      // 차트 HTML (연간: 1~12월, 전체: 연도별 비교)
+      let chartHtml = "";
+      if (ui.statMode === "year") {
+        const monthly = Array(12).fill(0);
+        targetItems.forEach(i => {
+          const d = getRefDate(i);
+          if (d) {
+            const mIdx = Number(d.split("-")[1]) - 1;
+            if (mIdx >= 0 && mIdx < 12) monthly[mIdx] += Number(i.amount || 0);
+          }
+        });
+        const maxVal = Math.max(...monthly, 1);
+        chartHtml = `
+          <div class="stat-card">
+            <h3>${ui.statYear}년 월별 혜택 추이</h3>
+            <div class="bar-chart">
+              ${monthly.map((val, idx) => {
+                const h = Math.round((val / maxVal) * 100);
+                const shortVal = val >= 10000 ? Math.round(val / 10000) + "만" : (val > 0 ? Math.round(val / 1000) + "천" : "");
+                return `
+                  <div class="bar-col">
+                    <div class="bar-val">${shortVal}</div>
+                    <div class="bar-track"><div class="bar-fill" style="height:${h}%"></div></div>
+                    <div class="bar-label">${idx + 1}월</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      } else if (ui.statMode === "all" && state.items.length > 0) {
+        const yearlyMap = {};
+        state.items.forEach(i => {
+          const yKey = (getRefDate(i) || String(today.getFullYear())).slice(0, 4);
+          yearlyMap[yKey] = (yearlyMap[yKey] || 0) + Number(i.amount || 0);
+        });
+        const years = Object.keys(yearlyMap).sort();
+        const maxVal = Math.max(...Object.values(yearlyMap), 1);
+        chartHtml = `
+          <div class="stat-card">
+            <h3>연도별 누적 혜택 비교</h3>
+            <div class="bar-chart">
+              ${years.map(yk => {
+                const val = yearlyMap[yk];
+                const h = Math.round((val / maxVal) * 100);
+                const shortVal = val >= 10000 ? Math.round(val / 10000) + "만" : (val > 0 ? Math.round(val / 1000) + "천" : "0");
+                return `
+                  <div class="bar-col">
+                    <div class="bar-val">${shortVal}</div>
+                    <div class="bar-track" style="max-width:44px;"><div class="bar-fill" style="height:${h}%"></div></div>
+                    <div class="bar-label">${yk}년</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      // 플랫폼별 비중
+      const platMap = {};
+      targetItems.forEach(i => {
+        platMap[i.platform] = (platMap[i.platform] || 0) + 1;
+      });
+      const platEntries = Object.entries(platMap).sort((a, b) => b[1] - a[1]);
+
+      const platHtml = platEntries.length === 0
+        ? `<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:12px 0;">집계할 체험단 내역이 없습니다.</div>`
+        : platEntries.map(([name, cnt]) => {
+            const pct = Math.round((cnt / totalCount) * 100);
+            return `
+              <div class="plat-row">
+                <div class="plat-head">
+                  <span>${escapeHtml(name)}</span>
+                  <span>${cnt}건 (${pct}%)</span>
+                </div>
+                <div class="plat-bar-bg"><div class="plat-bar-fill" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }).join("");
+
+      const periodLabel = ui.statMode === "month"
+        ? `${ui.statYear}년 ${ui.statMonth + 1}월 총 혜택`
+        : (ui.statMode === "year" ? `${ui.statYear}년 연간 총 혜택` : "전체 누적 혜택");
+
+      document.getElementById("statsContent").innerHTML = `
+        <div class="stat-hero">
+          <div class="sub">${periodLabel}</div>
+          <div class="amount">${formatMoney(totalAmount)}</div>
+          <div class="stat-grid">
+            <div class="stat-mini"><div class="k">총 체험</div><div class="v">${totalCount}건</div></div>
+            <div class="stat-mini"><div class="k">리뷰 완료</div><div class="v">${doneCount}건</div></div>
+            <div class="stat-mini"><div class="k">${thirdLabel}</div><div class="v">${thirdVal}</div></div>
+          </div>
+        </div>
+        ${chartHtml}
+        <div class="stat-card">
+          <h3>플랫폼별 비중</h3>
+          ${platHtml}
+        </div>
+      `;
+    }
+
+    // 렌더링: 설정 탭
+    function renderSettingsTab() {
+      document.getElementById("currentSyncCodeLabel").textContent = syncCode
+        ? `연결됨 (${syncCode.slice(0, 2)}${"*".repeat(Math.max(2, syncCode.length - 2))})`
+        : "설정되지 않음 (터치하여 설정)";
+      document.getElementById("hideCompletedToggle").checked = !!state.settings.hideCompleted;
+
+      document.getElementById("platformManageList").innerHTML = state.platforms.map(p => `
+        <span class="manage-chip">
+          ${escapeHtml(p)}
+          <button type="button" data-del-plat="${escapeHtml(p)}" aria-label="삭제">×</button>
+        </span>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderCalendar();
+      renderListTab();
+      renderStatsTab();
+      renderSettingsTab();
+    }
+
+    // 탭 전환
+    function switchTab(tabName) {
+      ui.tab = tabName;
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.getElementById("fabAddBtn").style.display = (tabName === "calendar" || tabName === "list") ? "flex" : "none";
+      renderAll();
+    }
+
+    // 등록/수정 모달
+    function renderFormPlatforms(selected) {
+      const list = state.platforms.includes(selected) ? state.platforms : [...state.platforms, selected];
+      ui.selectedFormPlatform = selected;
+      document.getElementById("formPlatformWrap").innerHTML = list.map(p => `
+        <button type="button" class="plat-opt ${p === selected ? "active" : ""}" data-plat="${escapeHtml(p)}">${escapeHtml(p)}</button>
+      `).join("");
+    }
+
+    function openItemModal(editId = null) {
+      const form = document.getElementById("itemForm");
+      form.reset();
+      document.getElementById("editItemId").value = editId || "";
+
+      if (editId) {
+        const item = state.items.find(i => i.id === editId);
+        if (!item) return;
+        document.getElementById("itemModalTitle").textContent = "체험단 수정";
+        document.getElementById("fStore").value = item.store;
+        renderFormPlatforms(item.platform);
+        const isBooked = !!item.visitDate;
+        document.getElementById("fBookedToggle").checked = isBooked;
+        document.getElementById("bookingDateRow").style.display = isBooked ? "grid" : "none";
+        document.getElementById("fVisitDate").value = item.visitDate || "";
+        document.getElementById("fVisitTime").value = item.visitTime || "";
+        document.getElementById("fDueDate").value = item.dueDate || "";
+        document.getElementById("fAmount").value = item.amount || "";
+        document.getElementById("fLink").value = item.link || "";
+        document.getElementById("fMemo").value = item.memo || "";
+        document.getElementById("deleteItemBtn").style.display = "block";
+      } else {
+        document.getElementById("itemModalTitle").textContent = "새 체험단 등록";
+        renderFormPlatforms(state.platforms[0] || "기타");
+        document.getElementById("fBookedToggle").checked = false;
+        document.getElementById("bookingDateRow").style.display = "none";
+        document.getElementById("fVisitDate").value = ui.selectedDate;
+        const defaultDue = new Date(today);
+        defaultDue.setDate(defaultDue.getDate() + 7);
+        document.getElementById("fDueDate").value = formatDate(defaultDue);
+        document.getElementById("deleteItemBtn").style.display = "none";
+      }
+      document.getElementById("itemModal").classList.add("open");
+    }
+
+    function openBookModal(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      document.getElementById("bookItemId").value = item.id;
+      document.getElementById("bookModalStore").textContent = `${item.store} (${item.platform})`;
+      document.getElementById("bVisitDate").value = ui.selectedDate || todayStr;
+      document.getElementById("bVisitTime").value = "";
+      document.getElementById("bookModal").classList.add("open");
+    }
+
+    // 이벤트 연결
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("chipPending").addEventListener("click", () => {
+      ui.listFilter = "pending";
+      switchTab("list");
+    });
+    document.getElementById("chipUrgent").addEventListener("click", () => {
+      ui.listFilter = "urgent";
+      switchTab("list");
+    });
+
+    function moveMonth(delta) {
+      ui.calMonth += delta;
+      if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; }
+      if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; }
+      renderCalendar();
+    }
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => moveMonth(-1));
+    document.getElementById("nextMonthBtn").addEventListener("click", () => moveMonth(1));
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      ui.calYear = today.getFullYear();
+      ui.calMonth = today.getMonth();
+      ui.selectedDate = todayStr;
+      renderCalendar();
+    });
+
+    // 달력 좌우 스와이프 (세로 스크롤 및 iOS 왼쪽 끝 뒤로가기 충돌 방지)
+    let touchStartX = 0, touchStartY = 0, swipeValid = false;
+    const swipeArea = document.getElementById("calendarSwipeArea");
+    swipeArea.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (t.clientX < 25) { swipeValid = false; return; }
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      swipeValid = true;
+    }, { passive: true });
+
+    swipeArea.addEventListener("touchend", e => {
+      if (!swipeValid || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      swipeValid = false;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        moveMonth(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    // 달력 날짜 선택
+    document.getElementById("calGrid").addEventListener("click", e => {
+      const cell = e.target.closest(".cal-cell");
+      if (!cell) return;
+      ui.selectedDate = cell.dataset.date;
+      const [cy, cm] = ui.selectedDate.split("-").map(Number);
+      if (cy !== ui.calYear || cm - 1 !== ui.calMonth) {
+        ui.calYear = cy;
+        ui.calMonth = cm - 1;
+      }
+      renderCalendar();
+    });
+
+    // 카드 버튼 액션 위임 (달력 상세 + 목록 공통)
+    document.body.addEventListener("click", e => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+
+      if (action === "edit") {
+        openItemModal(id);
+      } else if (action === "book") {
+        openBookModal(id);
+      } else if (action === "visit") {
+        item.visited = true;
+        saveState();
+        renderAll();
+        showToast("방문 완료 처리되었습니다");
+      } else if (action === "unvisit") {
+        item.visited = false;
+        saveState();
+        renderAll();
+      } else if (action === "review") {
+        item.visited = true;
+        item.reviewDone = true;
+        saveState();
+        renderAll();
+        showToast("리뷰 완료! 수고하셨습니다 🎉");
+      } else if (action === "unreview") {
+        item.reviewDone = false;
+        saveState();
+        renderAll();
+      }
+    });
+
+    // 목록 탭 필터/검색/정렬
+    document.getElementById("filterBar").addEventListener("click", e => {
+      const chip = e.target.closest(".filter-chip");
+      if (!chip) return;
+      ui.listFilter = chip.dataset.filter;
+      renderListTab();
+    });
+    document.getElementById("searchInput").addEventListener("input", e => {
+      ui.searchQuery = e.target.value.trim();
+      renderListTab();
+    });
+    document.getElementById("sortSelect").addEventListener("change", e => {
+      ui.sortBy = e.target.value;
+      renderListTab();
+    });
+
+    // 통계 탭 컨트롤
+    document.querySelectorAll(".seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        ui.statMode = btn.dataset.mode;
+        renderStatsTab();
+      });
+    });
+    document.getElementById("statPrevBtn").addEventListener("click", () => {
+      if (ui.statMode === "month") {
+        ui.statMonth--;
+        if (ui.statMonth < 0) { ui.statMonth = 11; ui.statYear--; }
+      } else if (ui.statMode === "year") {
+        ui.statYear--;
+      }
+      renderStatsTab();
+    });
+    document.getElementById("statNextBtn").addEventListener("click", () => {
+      if (ui.statMode === "month") {
+        ui.statMonth++;
+        if (ui.statMonth > 11) { ui.statMonth = 0; ui.statYear++; }
+      } else if (ui.statMode === "year") {
+        ui.statYear++;
+      }
+      renderStatsTab();
+    });
+
+    // 일정 등록/수정 폼
+    document.getElementById("fabAddBtn").addEventListener("click", () => openItemModal());
+    document.getElementById("closeItemModal").addEventListener("click", () => {
+      document.getElementById("itemModal").classList.remove("open");
+    });
+    document.getElementById("fBookedToggle").addEventListener("change", e => {
+      document.getElementById("bookingDateRow").style.display = e.target.checked ? "grid" : "none";
+    });
+    document.getElementById("formPlatformWrap").addEventListener("click", e => {
+      const opt = e.target.closest(".plat-opt");
+      if (!opt) return;
+      renderFormPlatforms(opt.dataset.plat);
+    });
+
+    document.getElementById("itemForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const editId = document.getElementById("editItemId").value;
+      const isBooked = document.getElementById("fBookedToggle").checked;
+      const visitDate = isBooked ? document.getElementById("fVisitDate").value : "";
+      if (isBooked && !visitDate) {
+        showToast("방문 날짜를 선택해 주세요");
+        return;
+      }
+
+      const payload = {
+        store: document.getElementById("fStore").value.trim(),
+        platform: ui.selectedFormPlatform,
+        visitDate,
+        visitTime: isBooked ? document.getElementById("fVisitTime").value : "",
+        dueDate: document.getElementById("fDueDate").value,
+        amount: Number(document.getElementById("fAmount").value || 0),
+        link: document.getElementById("fLink").value.trim(),
+        memo: document.getElementById("fMemo").value.trim()
+      };
+
+      if (editId) {
+        const idx = state.items.findIndex(i => i.id === editId);
+        if (idx > -1) state.items[idx] = { ...state.items[idx], ...payload };
+        showToast("수정되었습니다");
+      } else {
+        state.items.unshift({
+          id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          ...payload,
+          visited: false,
+          reviewDone: false,
+          createdAt: Date.now()
+        });
+        showToast(isBooked ? "달력에 등록되었습니다" : "예약대기 목록에 저장되었습니다");
+      }
+
+      if (visitDate) {
+        ui.selectedDate = visitDate;
+        const [vy, vm] = visitDate.split("-").map(Number);
+        ui.calYear = vy;
+        ui.calMonth = vm - 1;
+      }
+
+      saveState();
+      document.getElementById("itemModal").classList.remove("open");
+      renderAll();
+    });
+
+    document.getElementById("deleteItemBtn").addEventListener("click", () => {
+      const editId = document.getElementById("editItemId").value;
+      if (!confirm("이 체험단 일정을 삭제할까요?")) return;
+      state.items = state.items.filter(i => i.id !== editId);
+      saveState();
+      document.getElementById("itemModal").classList.remove("open");
+      renderAll();
+      showToast("삭제되었습니다");
+    });
+
+    // 예약 확정 모달
+    document.getElementById("closeBookModal").addEventListener("click", () => {
+      document.getElementById("bookModal").classList.remove("open");
+    });
+    document.getElementById("bookForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = document.getElementById("bookItemId").value;
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.visitDate = document.getElementById("bVisitDate").value;
+      item.visitTime = document.getElementById("bVisitTime").value;
+      ui.selectedDate = item.visitDate;
+      const [vy, vm] = item.visitDate.split("-").map(Number);
+      ui.calYear = vy;
+      ui.calMonth = vm - 1;
+      saveState();
+      document.getElementById("bookModal").classList.remove("open");
+      switchTab("calendar");
+      showToast("예약 확정! 달력에 표시되었습니다");
+    });
+
+    // 설정 탭 이벤트
+    document.getElementById("addPlatformBtn").addEventListener("click", () => {
+      const input = document.getElementById("newPlatformInput");
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.platforms.includes(name)) {
+        showToast("이미 있는 플랫폼입니다");
+        return;
+      }
+      state.platforms.push(name);
+      input.value = "";
+      saveState();
+      renderSettingsTab();
+      showToast("플랫폼이 추가되었습니다");
+    });
+
+    document.getElementById("platformManageList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-del-plat]");
+      if (!btn) return;
+      if (state.platforms.length <= 1) {
+        showToast("최소 1개의 플랫폼은 남겨두어야 합니다");
+        return;
+      }
+      const target = btn.dataset.delPlat;
+      state.platforms = state.platforms.filter(p => p !== target);
+      saveState();
+      renderSettingsTab();
+    });
+
+    document.getElementById("hideCompletedToggle").addEventListener("change", e => {
+      state.settings.hideCompleted = e.target.checked;
+      saveState();
+      renderCalendar();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `체험단캘린더_백업_${todayStr}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFileInput").click();
+    });
+
+    document.getElementById("importFileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported.items)) throw new Error();
+          state.items = imported.items;
+          if (Array.isArray(imported.platforms) && imported.platforms.length) state.platforms = imported.platforms;
+          if (imported.settings) state.settings = imported.settings;
+          saveState();
+          renderAll();
+          showToast("백업 데이터를 복원했습니다");
+        } catch {
+          showToast("올바른 백업 파일이 아닙니다");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (!confirm("정말 모든 체험단 일정을 삭제할까요?")) return;
+      if (!confirm("클라우드에 백업된 데이터도 함께 비워집니다. 진행할까요?")) return;
+      state.items = [];
+      saveState();
+      renderAll();
+      showToast("모든 데이터가 초기화되었습니다");
+    });
+
+    // 클라우드 동기화 모달
+    const openSyncModal = () => {
+      document.getElementById("syncCodeInput").value = syncCode;
+      document.getElementById("syncModal").classList.add("open");
+    };
+    document.getElementById("syncBadgeBtn").addEventListener("click", openSyncModal);
+    document.getElementById("openSyncModalBtn").addEventListener("click", openSyncModal);
+    document.getElementById("closeSyncModal").addEventListener("click", () => {
+      document.getElementById("syncModal").classList.remove("open");
+    });
+    document.getElementById("manualSyncBtn").addEventListener("click", () => {
+      if (!syncCode) { openSyncModal(); return; }
+      pullFromCloud(true);
+    });
+    document.getElementById("syncForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const code = document.getElementById("syncCodeInput").value.trim();
+      if (code.length < 4) return;
+      syncCode = code;
+      localStorage.setItem(SYNC_CODE_KEY, syncCode);
+      document.getElementById("syncModal").classList.remove("open");
+      renderSettingsTab();
+      await pullFromCloud(true);
+    });
+
+    // 바깥 영역 터치 시 모달 닫기
+    document.querySelectorAll(".modal-backdrop").forEach(bd => {
+      bd.addEventListener("click", e => {
+        if (e.target === bd) bd.classList.remove("open");
+      });
+    });
+
+    // 앱 초기화
+    loadLocal();
+    renderAll();
+    if (syncCode) {
+      pullFromCloud(false);
+    } else {
+      setTimeout(() => openSyncModal(), 400);
+    }
+  </script>
+</body>
+</html>
