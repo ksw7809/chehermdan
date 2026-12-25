@@ -229,8 +229,9 @@
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       grid-auto-rows: minmax(76px, 1fr);
-      gap: 0;
-      background: var(--surface);
+      gap: 1px;
+      background: #F0F2F5;
+      border-bottom: 1px solid #F0F2F5;
       touch-action: pan-y;
     }
     .cal-grid.slide-left {
@@ -257,14 +258,12 @@
     .cal-cell {
       min-height: 76px;
       background: var(--surface);
-      padding: 3px 2px 4px;
+      padding: 2.5px 1.5px 3px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 2.5px;
+      gap: 2px;
       cursor: pointer;
-      border-bottom: 1px solid #F2F4F6;
-      border-radius: 8px;
       overflow: hidden;
     }
     .cal-cell.other-month { opacity: 0.34; }
@@ -281,17 +280,25 @@
     }
     .cal-cell.sun .cal-day-num { color: #E11D48; }
     .cal-cell.sat .cal-day-num { color: #2563EB; }
-    .cal-cell.today .cal-day-num { background: var(--blue); color: #FFFFFF !important; }
+    .cal-cell.today .cal-day-num {
+      background: var(--blue);
+      color: #FFFFFF !important;
+      border-radius: 6px;
+      width: 22px;
+      height: 20px;
+      line-height: 20px;
+      box-shadow: 0 1px 4px rgba(49, 130, 246, 0.3);
+    }
 
     /* 2번 시안: 좌측 컬러바(Left Accent) 미니멀 배지 */
     .cal-badge {
-      font-size: 9.5px;
+      font-size: 8.5px;
       font-weight: 700;
-      padding: 2.5px 3px 2.5px 4px;
+      padding: 2px 2.5px 2px 3.5px;
       border-radius: 2px 4px 4px 2px;
-      border-left: 3px solid transparent;
-      line-height: 1.18;
-      letter-spacing: -0.35px;
+      border-left: 2.5px solid transparent;
+      line-height: 1.15;
+      letter-spacing: -0.45px;
       white-space: normal;
       word-break: break-all;
       display: -webkit-box;
@@ -352,6 +359,92 @@
     .legend-dot.visit { background: var(--blue); }
     .legend-dot.visited { background: var(--red); }
     .legend-dot.done { background: #CBD5E1; }
+
+    /* 목록 탭 간결 리스트형 카드 */
+    .compact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+      cursor: pointer;
+    }
+    .compact-card:active { transform: scale(0.985); background: #F9FAFB; }
+    .compact-card.completed { opacity: 0.65; }
+    .compact-left { min-width: 0; flex: 1; }
+    .compact-title-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 3px;
+      min-width: 0;
+    }
+    .compact-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .compact-dot.pending { background: #F59E0B; }
+    .compact-dot.booked { background: var(--blue); }
+    .compact-dot.visited { background: var(--red); }
+    .compact-dot.done { background: #CBD5E1; }
+    .compact-store {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .compact-card.completed .compact-store { text-decoration: line-through; color: var(--text-muted); }
+    .compact-plat {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .compact-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-left: 12px;
+    }
+    .compact-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .compact-dday {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--red);
+      background: #FFF0F1;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .compact-action-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .compact-action-btn.orange { background: #FFF4E0; color: #B45309; }
+    .compact-action-btn.primary { background: var(--blue-bg); color: var(--blue); }
+    .compact-action-btn.green { background: var(--green-bg); color: var(--green); }
+    .compact-action-btn.ghost { background: var(--bg); color: var(--text-muted); }
 
     /* 일정 카드 */
     .item-card {
@@ -1700,6 +1793,52 @@
         );
       }
 
+      function buildCompactListItem(item) {
+        var status = getItemStatus(item);
+        var dDay = diffDays(item.dueDate);
+        var dDayHtml = "";
+        if (!item.reviewDone && item.dueDate) {
+          if (dDay < 0) dDayHtml = '<span class="compact-dday">D+' + Math.abs(dDay) + "</span>";
+          else if (dDay === 0) dDayHtml = '<span class="compact-dday">오늘</span>';
+          else if (dDay <= 3) dDayHtml = '<span class="compact-dday">D-' + dDay + "</span>";
+        }
+
+        var vText = item.visitDate
+          ? (item.reserved || item.visited || item.reviewDone ? "방문 " : "예정 ") + item.visitDate.slice(5).replace("-", ".")
+          : "방문 미정";
+        var dText = item.dueDate ? "마감 " + item.dueDate.slice(5).replace("-", ".") : "";
+        var subText = [vText, dText].filter(Boolean).join(" · ");
+
+        var idAttr = escapeHtml(item.id);
+        var btnHtml = "";
+        if (status === "pending") {
+          btnHtml = '<button class="compact-action-btn orange" data-action="book" data-id="' + idAttr + '" type="button">예약</button>';
+        } else if (status === "booked") {
+          btnHtml = '<button class="compact-action-btn primary" data-action="visit" data-id="' + idAttr + '" type="button">방문</button>';
+        } else if (status === "visited") {
+          btnHtml = '<button class="compact-action-btn green" data-action="review" data-id="' + idAttr + '" type="button">리뷰</button>';
+        } else {
+          btnHtml = '<button class="compact-action-btn ghost" data-action="unreview" data-id="' + idAttr + '" type="button">복구</button>';
+        }
+
+        return (
+          '<div class="compact-card ' + (status === "done" ? "completed" : "") + '" data-action="edit" data-id="' + idAttr + '">' +
+            '<div class="compact-left">' +
+              '<div class="compact-title-row">' +
+                '<span class="compact-dot ' + status + '"></span>' +
+                '<span class="compact-plat">[' + escapeHtml(String(item.platform || "").slice(0, 2)) + "]</span>" +
+                '<span class="compact-store">' + escapeHtml(item.store) + "</span>" +
+              "</div>" +
+              '<div class="compact-sub">' + escapeHtml(subText) + "</div>" +
+            "</div>" +
+            '<div class="compact-right">' +
+              dDayHtml +
+              btnHtml +
+            "</div>" +
+          "</div>"
+        );
+      }
+
       function renderListTab() {
         var filters = [
           { key: "all", label: "전체" },
@@ -1747,7 +1886,7 @@
           return;
         }
         container.innerHTML = filtered.map(function (item) {
-          return buildItemCard(item, null);
+          return buildCompactListItem(item);
         }).join("");
       }
 
