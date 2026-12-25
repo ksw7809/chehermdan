@@ -268,26 +268,53 @@
     }
     .cal-cell.other-month { opacity: 0.34; }
     .cal-cell.selected { background: #F2F7FF; }
+    .cal-day-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 18px;
+      margin-bottom: 1px;
+      padding: 0 1px;
+      min-width: 0;
+    }
     .cal-day-num {
       font-size: 11px;
       font-weight: 700;
       text-align: center;
-      width: 20px;
-      height: 20px;
-      line-height: 20px;
-      margin: 0 auto 1px;
+      line-height: 1;
+      padding: 2px 3px;
       border-radius: 50%;
+      flex-shrink: 0;
     }
-    .cal-cell.sun .cal-day-num { color: #E11D48; }
+    .cal-cell.sun .cal-day-num,
+    .cal-cell.holiday .cal-day-num { color: #E11D48; }
     .cal-cell.sat .cal-day-num { color: #2563EB; }
+    .cal-hol-tag {
+      font-size: 6.5px;
+      font-weight: 700;
+      color: #E11D48;
+      border: 0.75px solid rgba(225, 29, 72, 0.55);
+      border-radius: 3px;
+      padding: 0.5px 2.5px;
+      line-height: 1.15;
+      letter-spacing: -0.35px;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .cal-cell.today {
+      box-shadow: inset 0 0 0 2px var(--blue);
+      background: #F4F9FF;
+    }
     .cal-cell.today .cal-day-num {
-      background: var(--blue);
-      color: #FFFFFF !important;
-      border-radius: 6px;
-      width: 22px;
-      height: 20px;
-      line-height: 20px;
-      box-shadow: 0 1px 4px rgba(49, 130, 246, 0.3);
+      color: var(--blue) !important;
+      font-weight: 800;
     }
 
     /* 2번 시안: 좌측 컬러바(Left Accent) 미니멀 배지 */
@@ -332,6 +359,11 @@
       color: #9CA3AF;
       text-decoration: line-through;
     }
+    .cal-badge.memo {
+      background: #F3F0FF;
+      border-left-color: #7C3AED;
+      color: #5B21B6;
+    }
     .cal-more {
       font-size: 9px;
       font-weight: 700;
@@ -359,6 +391,7 @@
     .legend-dot.visit { background: var(--blue); }
     .legend-dot.visited { background: var(--red); }
     .legend-dot.done { background: #CBD5E1; }
+    .legend-dot.memo { background: #7C3AED; }
 
     /* 목록 탭 간결 리스트형 카드 */
     .compact-card {
@@ -395,6 +428,7 @@
     .compact-dot.booked { background: var(--blue); }
     .compact-dot.visited { background: var(--red); }
     .compact-dot.done { background: #CBD5E1; }
+    .compact-dot.memo { background: #7C3AED; }
     .compact-store {
       font-size: 14.5px;
       font-weight: 700;
@@ -464,6 +498,7 @@
     .pill.status-booked { background: var(--blue-bg); color: var(--blue); }
     .pill.status-visited { background: var(--red-bg); color: var(--red); }
     .pill.status-done { background: var(--green-bg); color: var(--green); }
+    .pill.status-memo { background: #F3F0FF; color: #6D28D9; }
     .pill.dday { background: #FFF0F1; color: var(--red); }
     .store-name { font-size: 16px; font-weight: 800; margin: 0; letter-spacing: -0.3px; word-break: break-word; }
     .item-card.completed .store-name { text-decoration: line-through; color: var(--text-muted); }
@@ -929,6 +964,30 @@
       padding: 12px;
       margin-bottom: 14px;
     }
+    .type-seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #F2F4F6;
+      padding: 3px;
+      border-radius: 11px;
+      margin-bottom: 14px;
+    }
+    .type-seg-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 0;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .type-seg-btn.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
     .modal-footer { display: flex; gap: 8px; margin-top: 18px; }
     .btn-danger {
       background: var(--red-bg);
@@ -1006,6 +1065,7 @@
           <span class="legend-item"><span class="legend-dot visit"></span>예약확정</span>
           <span class="legend-item"><span class="legend-dot visited"></span>리뷰미제출</span>
           <span class="legend-item"><span class="legend-dot done"></span>완료</span>
+          <span class="legend-item"><span class="legend-dot memo"></span>약속</span>
         </div>
       </div>
     </section>
@@ -1163,25 +1223,30 @@
       </div>
       <form id="itemForm">
         <input type="hidden" id="editItemId" />
-        <div class="form-group">
-          <label class="form-label">상호명 *</label>
-          <input type="text" id="fStore" class="form-input" placeholder="예: 성수 파스타 공방" required />
+        <input type="hidden" id="fEntryType" value="exp" />
+        <div class="type-seg" id="entryTypeSeg">
+          <button type="button" class="type-seg-btn active" data-type="exp">체험단 일정</button>
+          <button type="button" class="type-seg-btn" data-type="memo">약속</button>
         </div>
         <div class="form-group">
+          <label class="form-label" id="fStoreLabel">상호명 *</label>
+          <input type="text" id="fStore" class="form-input" placeholder="예: 성수 파스타 공방" required />
+        </div>
+        <div class="form-group exp-only-field">
           <label class="form-label">플랫폼 *</label>
           <div class="plat-select-wrap" id="formPlatformWrap"></div>
         </div>
         <div class="form-row-2" style="margin-bottom:14px;">
           <div>
-            <label class="form-label">방문 예정일</label>
+            <label class="form-label" id="fVisitDateLabel">방문 예정일</label>
             <input type="date" id="fVisitDate" class="form-input" />
           </div>
           <div>
-            <label class="form-label">방문 시간</label>
+            <label class="form-label" id="fVisitTimeLabel">방문 시간</label>
             <input type="time" id="fVisitTime" class="form-input" />
           </div>
         </div>
-        <div class="toggle-box">
+        <div class="toggle-box exp-only-field">
           <div>
             <div class="setting-label">업체 예약을 확정했나요?</div>
             <div class="setting-desc">꺼두면 방문 예정일에 주황색(미예약)으로 표시됩니다</div>
@@ -1191,7 +1256,7 @@
             <span class="slider"></span>
           </label>
         </div>
-        <div class="form-group">
+        <div class="form-group exp-only-field">
           <div class="form-row-2">
             <div>
               <label class="form-label">리뷰 마감일 *</label>
@@ -1293,6 +1358,72 @@
       var STORAGE_KEY = "blog_exp_cal_v2";
       var SYNC_CODE_KEY = "blog_exp_sync_code_v2";
       var DEFAULT_PLATFORMS = ["레뷰", "리뷰노트", "강남맛집", "디너의여왕", "미블", "기타"];
+
+      var KR_SOLAR_HOLIDAYS = {
+        "01-01": "신정",
+        "03-01": "삼일절",
+        "05-05": "어린이날",
+        "06-06": "현충일",
+        "08-15": "광복절",
+        "10-03": "개천절",
+        "10-09": "한글날",
+        "12-25": "성탄"
+      };
+
+      var KR_EXTRA_HOLIDAYS = {
+        // 2025
+        "2025-01-28": "설날", "2025-01-29": "설날", "2025-01-30": "설날",
+        "2025-03-03": "대체", "2025-05-06": "대체",
+        "2025-10-05": "추석", "2025-10-06": "추석", "2025-10-07": "추석", "2025-10-08": "대체",
+        // 2026
+        "2026-02-16": "설날", "2026-02-17": "설날", "2026-02-18": "설날",
+        "2026-03-02": "대체", "2026-05-24": "부처님", "2026-05-25": "대체",
+        "2026-06-03": "지방선거", "2026-08-17": "대체",
+        "2026-09-24": "추석", "2026-09-25": "추석", "2026-09-26": "추석", "2026-10-05": "대체",
+        // 2027
+        "2027-02-06": "설날", "2027-02-07": "설날", "2027-02-08": "설날", "2027-02-09": "대체",
+        "2027-05-13": "부처님", "2027-08-16": "대체",
+        "2027-09-14": "추석", "2027-09-15": "추석", "2027-09-16": "추석",
+        "2027-10-04": "대체", "2027-10-11": "대체", "2027-12-27": "대체",
+        // 2028
+        "2028-01-26": "설날", "2028-01-27": "설날", "2028-01-28": "설날",
+        "2028-04-12": "총선", "2028-05-02": "부처님",
+        "2028-10-02": "추석", "2028-10-04": "추석", "2028-10-05": "대체",
+        // 2029
+        "2029-02-12": "설날", "2029-02-13": "설날", "2029-02-14": "설날",
+        "2029-05-07": "대체", "2029-05-20": "부처님", "2029-05-21": "대체",
+        "2029-09-21": "추석", "2029-09-22": "추석", "2029-09-23": "추석", "2029-09-24": "대체",
+        // 2030
+        "2030-02-02": "설날", "2030-02-03": "설날", "2030-02-04": "설날", "2030-02-05": "대체",
+        "2030-05-06": "대체", "2030-05-09": "부처님",
+        "2030-09-11": "추석", "2030-09-12": "추석", "2030-09-13": "추석",
+        // 2031
+        "2031-01-22": "설날", "2031-01-23": "설날", "2031-01-24": "설날",
+        "2031-03-03": "대체", "2031-05-28": "부처님",
+        "2031-09-30": "추석", "2031-10-01": "추석", "2031-10-02": "추석",
+        // 2032
+        "2032-02-10": "설날", "2032-02-11": "설날", "2032-02-12": "설날",
+        "2032-05-16": "부처님", "2032-05-17": "대체", "2032-08-16": "대체",
+        "2032-09-18": "추석", "2032-09-19": "추석", "2032-09-20": "추석", "2032-09-21": "대체",
+        "2032-10-04": "대체", "2032-10-11": "대체", "2032-12-27": "대체",
+        // 2033
+        "2033-01-30": "설날", "2033-01-31": "설날", "2033-02-01": "설날", "2033-02-02": "대체",
+        "2033-05-06": "부처님", "2033-09-07": "추석", "2033-09-08": "추석", "2033-09-09": "추석",
+        "2033-10-10": "대체", "2033-12-26": "대체",
+        // 2034
+        "2034-02-18": "설날", "2034-02-19": "설날", "2034-02-20": "설날", "2034-02-21": "대체",
+        "2034-05-25": "부처님", "2034-09-26": "추석", "2034-09-27": "추석", "2034-09-28": "추석",
+        // 2035
+        "2035-02-07": "설날", "2035-02-08": "설날", "2035-02-09": "설날",
+        "2035-05-07": "대체", "2035-05-15": "부처님",
+        "2035-09-15": "추석", "2035-09-16": "추석", "2035-09-17": "추석", "2035-09-18": "대체"
+      };
+
+      function getHolidayName(dateStr) {
+        if (KR_EXTRA_HOLIDAYS[dateStr]) return KR_EXTRA_HOLIDAYS[dateStr];
+        var md = dateStr.slice(5);
+        return KR_SOLAR_HOLIDAYS[md] || "";
+      }
 
       var fbDb = null;
       var fbMod = null;
@@ -1421,6 +1552,7 @@
       }
 
       function getItemStatus(item) {
+        if (item.entryType === "memo") return "memo";
         if (item.reviewDone) return "done";
         if (item.visited) return "visited";
         if (item.reserved) return "booked";
@@ -1615,19 +1747,21 @@
 
         state.items.forEach(function (item) {
           if (hideDone && item.reviewDone) return;
+          var isMemo = item.entryType === "memo";
           var shortPlat = String(item.platform || "").slice(0, 2);
-          var badgeText = (shortPlat ? "[" + shortPlat + "]" : "") + item.store;
+          var badgeText = isMemo ? item.store : ((shortPlat ? "[" + shortPlat + "]" : "") + item.store);
           var st = getItemStatus(item);
 
           if (item.visitDate) {
             var visitCls = "pending";
-            if (st === "done") visitCls = "done";
+            if (st === "memo") visitCls = "memo";
+            else if (st === "done") visitCls = "done";
             else if (st === "visited") visitCls = "visited";
             else if (st === "booked") visitCls = "visit";
             pushEvt(item.visitDate, { type: visitCls, label: badgeText });
           }
 
-          if (showDue && item.dueDate) {
+          if (!isMemo && showDue && item.dueDate) {
             var dueCls = st === "done" ? "done" : "due";
             pushEvt(item.dueDate, { type: dueCls, label: "마·" + badgeText });
           }
@@ -1650,14 +1784,17 @@
 
           var dateStr = formatDate(cellDate);
           var dow = cellDate.getDay();
+          var holName = getHolidayName(dateStr);
           var evts = eventMap[dateStr] || [];
           var cls = "cal-cell";
           if (other) cls += " other-month";
           if (dow === 0) cls += " sun";
           if (dow === 6) cls += " sat";
+          if (holName) cls += " holiday";
           if (dateStr === todayStr) cls += " today";
           if (dateStr === ui.selectedDate) cls += " selected";
 
+          var holHtml = holName ? '<span class="cal-hol-tag">' + escapeHtml(holName) + "</span>" : "";
           var badgesHtml = evts.slice(0, 4).map(function (e) {
             return '<div class="cal-badge ' + e.type + '">' + escapeHtml(e.label) + "</div>";
           }).join("");
@@ -1665,7 +1802,7 @@
 
           cells.push(
             '<div class="' + cls + '" data-date="' + dateStr + '">' +
-              '<div class="cal-day-num">' + cellDate.getDate() + "</div>" +
+              '<div class="cal-day-top"><span class="cal-day-num">' + cellDate.getDate() + "</span>" + holHtml + "</div>" +
               badgesHtml +
               moreHtml +
             "</div>"
@@ -1710,11 +1847,13 @@
           pending: { cls: "status-pending", label: "예약대기" },
           booked: { cls: "status-booked", label: "예약확정" },
           visited: { cls: "status-visited", label: "리뷰미제출" },
-          done: { cls: "status-done", label: "리뷰완료" }
+          done: { cls: "status-done", label: "리뷰완료" },
+          memo: { cls: "status-memo", label: "약속" }
         };
 
+        var isMemo = item.entryType === "memo";
         var dDayPill = "";
-        if (!item.reviewDone && item.dueDate) {
+        if (!isMemo && !item.reviewDone && item.dueDate) {
           if (dDay < 0) dDayPill = '<span class="pill dday">마감 D+' + Math.abs(dDay) + "</span>";
           else if (dDay === 0) dDayPill = '<span class="pill dday">오늘 마감</span>';
           else if (dDay <= 3) dDayPill = '<span class="pill dday">마감 D-' + dDay + "</span>";
@@ -1731,16 +1870,20 @@
           }
         }
 
-        var visitText = item.visitDate
-          ? "📅 " + (item.reserved || item.visited || item.reviewDone ? "방문" : "예정(미예약)") + ": " +
-            item.visitDate + (item.visitTime ? " " + item.visitTime.slice(0, 5) : "")
-          : "⏳ 방문 예정일 미정";
-        var amountText = item.amount ? " · 💰 " + formatMoney(item.amount) : "";
+        var visitText = isMemo
+          ? (item.visitDate ? "📌 일정: " + item.visitDate + (item.visitTime ? " " + item.visitTime.slice(0, 5) : "") : "📌 날짜 미정")
+          : (item.visitDate
+              ? "📅 " + (item.reserved || item.visited || item.reviewDone ? "방문" : "예정(미예약)") + ": " +
+                item.visitDate + (item.visitTime ? " " + item.visitTime.slice(0, 5) : "")
+              : "⏳ 방문 예정일 미정");
+        var amountText = (!isMemo && item.amount) ? " · 💰 " + formatMoney(item.amount) : "";
         var idAttr = escapeHtml(item.id);
         var href = safeUrl(item.link);
 
         var actionButtons = "";
-        if (status === "pending") {
+        if (status === "memo") {
+          actionButtons = '<button class="action-btn ghost" data-action="edit" data-id="' + idAttr + '" type="button">수정하기</button>';
+        } else if (status === "pending") {
           actionButtons =
             '<button class="action-btn orange" data-action="book" data-id="' + idAttr + '" type="button">예약 확정</button>' +
             '<button class="action-btn primary" data-action="visit" data-id="' + idAttr + '" type="button">방문 완료</button>';
@@ -1773,7 +1916,7 @@
             '<div class="card-top">' +
               "<div>" +
                 '<div class="tag-row">' +
-                  '<span class="pill platform">' + escapeHtml(item.platform) + "</span>" +
+                  (isMemo ? "" : '<span class="pill platform">' + escapeHtml(item.platform) + "</span>") +
                   '<span class="pill ' + statusMap[status].cls + '">' + statusMap[status].label + "</span>" +
                   contextPill +
                   dDayPill +
@@ -1784,7 +1927,7 @@
             "</div>" +
             '<div class="card-meta">' +
               "<div>" + visitText + "</div>" +
-              "<div>📝 마감: " + escapeHtml(item.dueDate || "-") + amountText + "</div>" +
+              (isMemo ? "" : "<div>📝 마감: " + escapeHtml(item.dueDate || "-") + amountText + "</div>") +
             "</div>" +
             (href ? '<a class="card-link" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">🔗 예약/지도 링크 열기 →</a>' : "") +
             memoHtml +
@@ -1795,23 +1938,33 @@
 
       function buildCompactListItem(item) {
         var status = getItemStatus(item);
+        var isMemo = item.entryType === "memo";
         var dDay = diffDays(item.dueDate);
         var dDayHtml = "";
-        if (!item.reviewDone && item.dueDate) {
+        if (!isMemo && !item.reviewDone && item.dueDate) {
           if (dDay < 0) dDayHtml = '<span class="compact-dday">D+' + Math.abs(dDay) + "</span>";
           else if (dDay === 0) dDayHtml = '<span class="compact-dday">오늘</span>';
           else if (dDay <= 3) dDayHtml = '<span class="compact-dday">D-' + dDay + "</span>";
         }
 
-        var vText = item.visitDate
-          ? (item.reserved || item.visited || item.reviewDone ? "방문 " : "예정 ") + item.visitDate.slice(5).replace("-", ".")
-          : "방문 미정";
-        var dText = item.dueDate ? "마감 " + item.dueDate.slice(5).replace("-", ".") : "";
-        var subText = [vText, dText].filter(Boolean).join(" · ");
+        var subText = "";
+        if (isMemo) {
+          var mDate = item.visitDate ? item.visitDate.slice(5).replace("-", ".") : "날짜 미정";
+          var mTime = item.visitTime ? " " + item.visitTime.slice(0, 5) : "";
+          subText = "약속 · " + mDate + mTime;
+        } else {
+          var vText = item.visitDate
+            ? (item.reserved || item.visited || item.reviewDone ? "방문 " : "예정 ") + item.visitDate.slice(5).replace("-", ".")
+            : "방문 미정";
+          var dText = item.dueDate ? "마감 " + item.dueDate.slice(5).replace("-", ".") : "";
+          subText = [vText, dText].filter(Boolean).join(" · ");
+        }
 
         var idAttr = escapeHtml(item.id);
         var btnHtml = "";
-        if (status === "pending") {
+        if (status === "memo") {
+          btnHtml = '<button class="compact-action-btn ghost" data-action="edit" data-id="' + idAttr + '" type="button">약속</button>';
+        } else if (status === "pending") {
           btnHtml = '<button class="compact-action-btn orange" data-action="book" data-id="' + idAttr + '" type="button">예약</button>';
         } else if (status === "booked") {
           btnHtml = '<button class="compact-action-btn primary" data-action="visit" data-id="' + idAttr + '" type="button">방문</button>';
@@ -1826,7 +1979,7 @@
             '<div class="compact-left">' +
               '<div class="compact-title-row">' +
                 '<span class="compact-dot ' + status + '"></span>' +
-                '<span class="compact-plat">[' + escapeHtml(String(item.platform || "").slice(0, 2)) + "]</span>" +
+                (isMemo ? "" : '<span class="compact-plat">[' + escapeHtml(String(item.platform || "").slice(0, 2)) + "]</span>") +
                 '<span class="compact-store">' + escapeHtml(item.store) + "</span>" +
               "</div>" +
               '<div class="compact-sub">' + escapeHtml(subText) + "</div>" +
@@ -1846,6 +1999,7 @@
           { key: "booked", label: "예약확정" },
           { key: "visited", label: "리뷰미제출" },
           { key: "urgent", label: "마감임박" },
+          { key: "memo", label: "약속" },
           { key: "done", label: "완료" }
         ];
 
@@ -1858,7 +2012,7 @@
         var filtered = state.items.filter(function (item) {
           var st = getItemStatus(item);
           if (ui.listFilter === "urgent") {
-            if (item.reviewDone || diffDays(item.dueDate) > 3) return false;
+            if (item.entryType === "memo" || item.reviewDone || diffDays(item.dueDate) > 3) return false;
           } else if (ui.listFilter !== "all" && st !== ui.listFilter) {
             return false;
           }
@@ -1911,6 +2065,7 @@
         }
 
         var targetItems = state.items.filter(function (item) {
+          if (item.entryType === "memo") return false;
           var d = getRefDate(item);
           if (!d) return ui.statMode === "all";
           var parts = d.split("-");
@@ -2066,6 +2221,22 @@
         }).join("");
       }
 
+      function setEntryTypeUI(type) {
+        var isMemo = type === "memo";
+        document.getElementById("fEntryType").value = isMemo ? "memo" : "exp";
+        document.querySelectorAll("#entryTypeSeg .type-seg-btn").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-type") === (isMemo ? "memo" : "exp"));
+        });
+        document.querySelectorAll(".exp-only-field").forEach(function (el) {
+          el.style.display = isMemo ? "none" : "";
+        });
+        document.getElementById("fDueDate").required = !isMemo;
+        document.getElementById("fStoreLabel").textContent = isMemo ? "제목 (약속) *" : "상호명 *";
+        document.getElementById("fStore").placeholder = isMemo ? "예: 치과 예약, 친구 약속" : "예: 성수 파스타 공방";
+        document.getElementById("fVisitDateLabel").textContent = isMemo ? "날짜" : "방문 예정일";
+        document.getElementById("fVisitTimeLabel").textContent = isMemo ? "시간" : "방문 시간";
+      }
+
       function openItemModal(editId) {
         document.getElementById("itemForm").reset();
         document.getElementById("editItemId").value = editId || "";
@@ -2073,7 +2244,9 @@
         if (editId) {
           var item = state.items.find(function (i) { return i.id === editId; });
           if (!item) return;
-          document.getElementById("itemModalTitle").textContent = "체험단 수정";
+          var eType = item.entryType === "memo" ? "memo" : "exp";
+          setEntryTypeUI(eType);
+          document.getElementById("itemModalTitle").textContent = eType === "memo" ? "약속 수정" : "체험단 수정";
           document.getElementById("fStore").value = item.store || "";
           renderFormPlatforms(item.platform || state.platforms[0] || "기타");
           document.getElementById("fVisitDate").value = item.visitDate || "";
@@ -2085,7 +2258,8 @@
           document.getElementById("fMemo").value = item.memo || "";
           document.getElementById("deleteItemBtn").style.display = "block";
         } else {
-          document.getElementById("itemModalTitle").textContent = "새 체험단 등록";
+          setEntryTypeUI("exp");
+          document.getElementById("itemModalTitle").textContent = "새 일정 등록";
           renderFormPlatforms(state.platforms[0] || "기타");
           var prefillDate = ui.selectedDate || getTodayStr();
           document.getElementById("fVisitDate").value = prefillDate;
@@ -2249,7 +2423,7 @@
       });
 
       // 목록 탭 좌우 스와이프로 필터(전체/예약대기/예약확정/리뷰미제출/마감임박/완료) 전환
-      var listFiltersOrder = ["all", "pending", "booked", "visited", "urgent", "done"];
+      var listFiltersOrder = ["all", "pending", "booked", "visited", "urgent", "memo", "done"];
       var listSwipeArea = document.getElementById("tab-list");
       var listStartX = 0, listStartY = 0, listSwipeValid = false;
       listSwipeArea.addEventListener("touchstart", function (e) {
@@ -2325,6 +2499,11 @@
       document.getElementById("closeItemModal").addEventListener("click", function () {
         document.getElementById("itemModal").classList.remove("open");
       });
+      document.getElementById("entryTypeSeg").addEventListener("click", function (e) {
+        var btn = e.target.closest(".type-seg-btn");
+        if (!btn) return;
+        setEntryTypeUI(btn.getAttribute("data-type"));
+      });
       document.getElementById("formPlatformWrap").addEventListener("click", function (e) {
         var opt = e.target.closest(".plat-opt");
         if (!opt) return;
@@ -2344,14 +2523,17 @@
         var visitDate = document.getElementById("fVisitDate").value;
         var isReserved = document.getElementById("fBookedToggle").checked;
 
+        var entryType = document.getElementById("fEntryType").value === "memo" ? "memo" : "exp";
+        var isMemo = entryType === "memo";
         var payload = {
+          entryType: entryType,
           store: document.getElementById("fStore").value.trim(),
-          platform: ui.selectedFormPlatform,
+          platform: isMemo ? "" : ui.selectedFormPlatform,
           visitDate: visitDate,
           visitTime: visitDate ? document.getElementById("fVisitTime").value : "",
-          reserved: isReserved,
-          dueDate: document.getElementById("fDueDate").value,
-          amount: Number(document.getElementById("fAmount").value || 0),
+          reserved: isMemo ? false : isReserved,
+          dueDate: isMemo ? "" : document.getElementById("fDueDate").value,
+          amount: isMemo ? 0 : Number(document.getElementById("fAmount").value || 0),
           link: document.getElementById("fLink").value.trim(),
           memo: document.getElementById("fMemo").value.trim()
         };
@@ -2362,15 +2544,17 @@
           showToast("수정되었습니다");
         } else {
           state.items.unshift(Object.assign({
-            id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            id: (isMemo ? "memo_" : "exp_") + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
             visited: false,
             reviewDone: false,
             createdAt: Date.now()
           }, payload));
           showToast(
-            visitDate
-              ? (isReserved ? "예약확정으로 달력에 등록되었습니다" : "미예약 일정으로 달력에 표시되었습니다")
-              : "예약대기 목록에 저장되었습니다"
+            isMemo
+              ? "약속이 등록되었습니다"
+              : (visitDate
+                  ? (isReserved ? "예약확정으로 달력에 등록되었습니다" : "미예약 일정으로 달력에 표시되었습니다")
+                  : "예약대기 목록에 저장되었습니다")
           );
         }
 
