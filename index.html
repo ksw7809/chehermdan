@@ -1274,11 +1274,11 @@
             <button type="button" class="quick-day-btn" data-add-days="14">+14일</button>
           </div>
         </div>
-        <div class="form-group">
+        <div class="form-group exp-only-field">
           <label class="form-label">예약/지도 링크 (선택)</label>
           <input type="url" id="fLink" class="form-input" placeholder="https://..." />
         </div>
-        <div class="form-group">
+        <div class="form-group exp-only-field">
           <label class="form-label">가이드 메모 (선택)</label>
           <textarea id="fMemo" class="form-textarea" placeholder="필수 키워드, 사진 장수, 동반 인원 등"></textarea>
         </div>
@@ -2534,8 +2534,8 @@
           reserved: isMemo ? false : isReserved,
           dueDate: isMemo ? "" : document.getElementById("fDueDate").value,
           amount: isMemo ? 0 : Number(document.getElementById("fAmount").value || 0),
-          link: document.getElementById("fLink").value.trim(),
-          memo: document.getElementById("fMemo").value.trim()
+          link: isMemo ? "" : document.getElementById("fLink").value.trim(),
+          memo: isMemo ? "" : document.getElementById("fMemo").value.trim()
         };
 
         if (editId) {
