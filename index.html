@@ -118,7 +118,7 @@
       min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 10px 14px 24px;
+      padding: calc(var(--safe-top) + 10px) 14px 24px;
     }
     .tab-view.active {
       display: block;
@@ -129,7 +129,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
     #tab-list { padding-bottom: 84px; }
-    #tab-calendar { padding: 0; overflow: hidden; }
+    #tab-calendar { padding: var(--safe-top) 0 0; overflow: hidden; }
     #tab-calendar.active { display: flex; flex-direction: column; }
 
     .summary-bar {
@@ -246,6 +246,12 @@
     @keyframes calSlideRight {
       from { opacity: 0.35; transform: translateX(-26px); }
       to { opacity: 1; transform: translateX(0); }
+    }
+    #allItemList.slide-left {
+      animation: calSlideLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #allItemList.slide-right {
+      animation: calSlideRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .cal-cell {
@@ -873,13 +879,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <header class="top-header">
-      <h1 class="app-title">체험단 캘린더</h1>
-      <button class="sync-badge" id="syncBadgeBtn" type="button">
-        <span class="sync-dot" id="syncDot"></span>
-        <span id="syncText">동기화 미설정</span>
-      </button>
-    </header>
+
 
     <section id="tab-calendar" class="tab-view active">
       <div class="summary-bar">
@@ -1346,8 +1346,10 @@
       }
 
       function setSyncUI(status, text) {
-        document.getElementById("syncDot").className = "sync-dot" + (status ? " " + status : "");
-        document.getElementById("syncText").textContent = text;
+        var dot = document.getElementById("syncDot");
+        var txt = document.getElementById("syncText");
+        if (dot) dot.className = "sync-dot" + (status ? " " + status : "");
+        if (txt) txt.textContent = text;
       }
 
       async function hashCode(code) {
@@ -2106,6 +2108,46 @@
         ui.listFilter = chip.dataset.filter;
         renderListTab();
       });
+
+      // 목록 탭 좌우 스와이프로 필터(전체/예약대기/예약확정/리뷰미제출/마감임박/완료) 전환
+      var listFiltersOrder = ["all", "pending", "booked", "visited", "urgent", "done"];
+      var listSwipeArea = document.getElementById("tab-list");
+      var listStartX = 0, listStartY = 0, listSwipeValid = false;
+      listSwipeArea.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) return;
+        var t = e.touches[0];
+        if (t.clientX < 25) { listSwipeValid = false; return; }
+        if (e.target.closest(".filter-scroll") || e.target.closest("input") || e.target.closest("select")) {
+          listSwipeValid = false;
+          return;
+        }
+        listStartX = t.clientX;
+        listStartY = t.clientY;
+        listSwipeValid = true;
+      }, { passive: true });
+      listSwipeArea.addEventListener("touchcancel", function () { listSwipeValid = false; }, { passive: true });
+      listSwipeArea.addEventListener("touchend", function (e) {
+        if (!listSwipeValid || e.changedTouches.length !== 1) return;
+        var dx = e.changedTouches[0].clientX - listStartX;
+        var dy = e.changedTouches[0].clientY - listStartY;
+        listSwipeValid = false;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          var curIdx = listFiltersOrder.indexOf(ui.listFilter);
+          if (curIdx === -1) curIdx = 0;
+          var nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+          if (nextIdx < 0 || nextIdx >= listFiltersOrder.length) return;
+          ui.listFilter = listFiltersOrder[nextIdx];
+          renderListTab();
+          var activeChip = document.querySelector('#filterBar .filter-chip.active');
+          if (activeChip && activeChip.scrollIntoView) {
+            activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+          var listEl = document.getElementById("allItemList");
+          listEl.classList.remove("slide-left", "slide-right");
+          void listEl.offsetWidth;
+          listEl.classList.add(dx < 0 ? "slide-left" : "slide-right");
+        }
+      }, { passive: true });
       document.getElementById("searchInput").addEventListener("input", function (e) {
         ui.searchQuery = e.target.value.trim();
         renderListTab();
@@ -2324,7 +2366,8 @@
         showToast("모든 데이터가 초기화되었습니다");
       });
 
-      document.getElementById("syncBadgeBtn").addEventListener("click", openSyncModal);
+      var syncBadgeBtn = document.getElementById("syncBadgeBtn");
+      if (syncBadgeBtn) syncBadgeBtn.addEventListener("click", openSyncModal);
       document.getElementById("openSyncModalBtn").addEventListener("click", openSyncModal);
       document.getElementById("closeSyncModal").addEventListener("click", function () {
         document.getElementById("syncModal").classList.remove("open");
