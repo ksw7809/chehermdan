@@ -2778,4 +2778,989 @@
 
         var periodLabel = ui.statMode === "month"
           ? ui.statYear + "년 " + (ui.statMonth + 1) + "월 총 혜택"
-          : (ui.statMode === "year" ? ui.stat
+          : (ui.statMode === "year" ? ui.statYear + "년 연간 총 혜택" : "전체 누적 혜택");
+
+        document.getElementById("statsContent").innerHTML =
+          '<div class="stat-hero">' +
+            '<div class="sub">' + periodLabel + "</div>" +
+            '<div class="amount">' + formatMoney(totalAmount) + "</div>" +
+            '<div class="stat-grid">' +
+              '<div class="stat-mini"><div class="k">총 체험</div><div class="v">' + totalCount + "건</div></div>" +
+              '<div class="stat-mini"><div class="k">리뷰 완료</div><div class="v">' + doneCount + "건</div></div>" +
+              '<div class="stat-mini"><div class="k">' + thirdLabel + '</div><div class="v">' + thirdVal + "</div></div>" +
+            "</div>" +
+          "</div>" +
+          chartHtml +
+          '<div class="stat-card"><h3>플랫폼별 비중</h3>' + platHtml + "</div>";
+      }
+
+      function renderSettingsTab() {
+        document.getElementById("currentSyncCodeLabel").textContent = syncCode
+          ? "연결됨 (" + syncCode.slice(0, 2) + "*".repeat(Math.max(2, syncCode.length - 2)) + ")"
+          : "설정되지 않음 (터치하여 설정)";
+        document.getElementById("hideCompletedToggle").checked = !!state.settings.hideCompleted;
+        document.getElementById("showDueOnCalToggle").checked = !!state.settings.showDueOnCalendar;
+        document.getElementById("platformManageList").innerHTML = state.platforms.map(function (p) {
+          var esc = escapeHtml(p);
+          return '<span class="manage-chip">' + esc + '<button type="button" data-del-plat="' + esc + '" aria-label="삭제">×</button></span>';
+        }).join("");
+      }
+
+      function formatPostDateLabel(dateStr) {
+        if (!dateStr) return { text: "미정", cls: "" };
+        var d = diffDays(dateStr);
+        if (d === 0) return { text: "오늘", cls: "is-today" };
+        if (d === 1) return { text: "내일", cls: "is-tomorrow" };
+        var dt = new Date(dateStr + "T00:00:00");
+        var days = ["일", "월", "화", "수", "목", "금", "토"];
+        var shortStr = (dt.getMonth() + 1) + "." + dt.getDate() + "(" + days[dt.getDay()] + ")";
+        if (d < 0) return { text: shortStr, cls: "is-past" };
+        return { text: shortStr, cls: "" };
+      }
+
+      function getPostPlanEntries() {
+        var entries = [];
+        getActiveItems().forEach(function (item) {
+          if (item.entryType === "memo") return;
+          if (!item.publishDate) return;
+          entries.push({
+            kind: "exp",
+            id: item.id,
+            title: item.store,
+            platform: item.platform,
+            publishDate: item.publishDate,
+            dueDate: item.dueDate || "",
+            done: !!item.reviewDone
+          });
+        });
+        getActivePosts().forEach(function (post) {
+          entries.push({
+            kind: "own",
+            id: post.id,
+            title: post.title,
+            platform: "",
+            publishDate: post.publishDate || "",
+            dueDate: "",
+            done: !!post.done
+          });
+        });
+        entries.sort(function (a, b) {
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          var da = a.publishDate || "9999-99-99";
+          var db = b.publishDate || "9999-99-99";
+          if (da !== db) return da.localeCompare(db);
+          return (a.title || "").localeCompare(b.title || "");
+        });
+        return entries;
+      }
+
+      function renderPostPlanBadge() {
+        var unschedCount = getActiveItems().filter(function (i) {
+          return i.entryType !== "memo" && i.visited && !i.reviewDone && !i.publishDate;
+        }).length;
+        var todayDueCount = getPostPlanEntries().filter(function (e) {
+          return !e.done && e.publishDate && diffDays(e.publishDate) <= 0;
+        }).length;
+        var totalBadge = unschedCount + todayDueCount;
+        var badgeEl = document.getElementById("postPlanBadge");
+        if (!badgeEl) return;
+        if (totalBadge > 0) {
+          badgeEl.textContent = totalBadge;
+          badgeEl.style.display = "inline-block";
+        } else {
+          badgeEl.style.display = "none";
+        }
+      }
+
+      function renderPostModal() {
+        var unsched = getActiveItems().filter(function (i) {
+          return i.entryType !== "memo" && i.visited && !i.reviewDone && !i.publishDate;
+        }).sort(function (a, b) {
+          return (a.dueDate || "9999-99-99").localeCompare(b.dueDate || "9999-99-99");
+        });
+
+        var entries = getPostPlanEntries();
+        var pendingEntries = entries.filter(function (e) { return !e.done; }).length;
+
+        document.getElementById("postModalSummary").textContent = "예정 " + pendingEntries + "건";
+        document.getElementById("postUnschedCount").textContent = unsched.length + "건";
+        document.getElementById("postPlanCount").textContent = entries.length + "건";
+
+        var unschedSec = document.getElementById("postUnschedSection");
+        var unschedEl = document.getElementById("postUnschedList");
+        if (unsched.length === 0) {
+          unschedSec.style.display = "none";
+          unschedEl.innerHTML = "";
+        } else {
+          unschedSec.style.display = "";
+          unschedEl.innerHTML = unsched.map(function (item) {
+            var d = diffDays(item.dueDate);
+            var dTag = "";
+            if (item.dueDate) {
+              if (d < 0) dTag = '<span class="compact-dday">마감 D+' + Math.abs(d) + "</span>";
+              else if (d === 0) dTag = '<span class="compact-dday">오늘 마감</span>';
+              else dTag = '<span class="compact-dday">마감 D-' + d + "</span>";
+            }
+            var idAttr = escapeHtml(item.id);
+            return (
+              '<div class="post-unsched-row">' +
+                '<div class="post-unsched-top">' +
+                  '<div class="post-unsched-name">[' + escapeHtml(String(item.platform || "").slice(0, 2)) + "] " + escapeHtml(item.store) + "</div>" +
+                  dTag +
+                "</div>" +
+                '<div class="post-unsched-controls">' +
+                  '<button type="button" class="post-quick-btn" data-assign-exp="' + idAttr + '" data-offset="0">오늘</button>' +
+                  '<button type="button" class="post-quick-btn" data-assign-exp="' + idAttr + '" data-offset="1">내일</button>' +
+                  '<input type="date" class="post-date-mini" data-assign-exp-date="' + idAttr + '" aria-label="발행일 선택" />' +
+                "</div>" +
+              "</div>"
+            );
+          }).join("");
+        }
+
+        var listEl = document.getElementById("postPlanList");
+        if (entries.length === 0) {
+          listEl.innerHTML = '<div class="post-empty">방문완료 체험단 날짜를 잡거나<br/>위 버튼으로 내돈내산 글을 추가해 보세요!</div>';
+        } else {
+          listEl.innerHTML = entries.map(function (entry) {
+            var dInfo = formatPostDateLabel(entry.publishDate);
+            var dueNote = "";
+            if (entry.kind === "exp" && !entry.done && entry.dueDate) {
+              var dd = diffDays(entry.dueDate);
+              var dueCls = dd <= 2 ? " urgent" : "";
+              dueNote = '<span class="post-due-mini' + dueCls + '">~' + entry.dueDate.slice(5).replace("-", ".") + "</span>";
+            }
+            var idAttr = escapeHtml(entry.id);
+            return (
+              '<div class="post-plan-card ' + (entry.done ? "is-done" : "") + '">' +
+                '<label class="post-date-pill ' + dInfo.cls + '" title="터치하여 날짜 변경">' +
+                  escapeHtml(dInfo.text) +
+                  '<input type="date" value="' + escapeHtml(entry.publishDate) + '" data-change-post-date="' + idAttr + '" data-kind="' + entry.kind + '" />' +
+                "</label>" +
+                '<span class="post-src-dot ' + entry.kind + '"></span>' +
+                '<div class="post-plan-title">' + escapeHtml(entry.title) + "</div>" +
+                dueNote +
+                '<div class="post-plan-right">' +
+                  '<button type="button" class="post-done-btn ' + (entry.done ? "undo" : "") + '" data-toggle-post-done="' + idAttr + '" data-kind="' + entry.kind + '">' + (entry.done ? "취소" : "완료") + "</button>" +
+                  '<button type="button" class="post-del-btn" data-remove-post="' + idAttr + '" data-kind="' + entry.kind + '" aria-label="제거">×</button>' +
+                "</div>" +
+              "</div>"
+            );
+          }).join("");
+        }
+      }
+
+      function renderAll() {
+        renderSummary();
+        renderCalendar();
+        renderPostPlanBadge();
+        renderListTab();
+        renderStatsTab();
+        renderSettingsTab();
+        if (document.getElementById("postModal").classList.contains("open")) {
+          renderPostModal();
+        }
+      }
+
+      function switchTab(tabName) {
+        ui.tab = tabName;
+        document.querySelectorAll(".tab-view").forEach(function (v) { v.classList.remove("active"); });
+        document.getElementById("tab-" + tabName).classList.add("active");
+        document.querySelectorAll(".nav-item").forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.getElementById("fabAddBtn").style.display =
+          (tabName === "calendar" || tabName === "list") ? "flex" : "none";
+        if (tabName !== "calendar") {
+          document.getElementById("dayModal").classList.remove("open");
+        }
+        renderAll();
+      }
+
+      function renderFormPlatforms(selected) {
+        var list = state.platforms.indexOf(selected) !== -1 ? state.platforms : state.platforms.concat([selected]);
+        ui.selectedFormPlatform = selected;
+        document.getElementById("formPlatformWrap").innerHTML = list.map(function (p) {
+          var esc = escapeHtml(p);
+          return '<button type="button" class="plat-opt ' + (p === selected ? "active" : "") + '" data-plat="' + esc + '">' + esc + "</button>";
+        }).join("");
+      }
+
+      function setEntryTypeUI(type) {
+        var isMemo = type === "memo";
+        document.getElementById("fEntryType").value = isMemo ? "memo" : "exp";
+        document.querySelectorAll("#entryTypeSeg .type-seg-btn").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-type") === (isMemo ? "memo" : "exp"));
+        });
+        document.querySelectorAll(".exp-only-field").forEach(function (el) {
+          el.style.display = isMemo ? "none" : "";
+        });
+        document.querySelectorAll(".memo-only-field").forEach(function (el) {
+          el.style.display = isMemo ? "" : "none";
+        });
+        renderMemoColors(ui.selectedMemoColor);
+        document.getElementById("fDueDate").required = !isMemo;
+        document.getElementById("fStoreLabel").textContent = isMemo ? "일정 제목 *" : "상호명 *";
+        document.getElementById("fVisitDateLabel").textContent = isMemo ? "날짜" : "방문 예정일";
+        document.getElementById("fVisitTimeLabel").textContent = isMemo ? "시간" : "방문 시간";
+      }
+
+      // 등록창을 연 뒤 내용이 바뀌었는지 비교하기 위한 값
+      var itemFormSnapshot = "";
+      function readItemForm() {
+        var ids = ["fEntryType", "fStore", "fVisitDate", "fVisitTime", "fDueDate", "fAmount", "fLink", "fMemo"];
+        return JSON.stringify(ids.map(function (id) { return document.getElementById(id).value; }).concat([
+          document.getElementById("fBookedToggle").checked,
+          ui.selectedFormPlatform,
+          ui.selectedMemoColor
+        ]));
+      }
+
+      function openItemModal(editId) {
+        document.getElementById("itemForm").reset();
+        document.getElementById("editItemId").value = editId || "";
+
+        if (editId) {
+          var item = state.items.find(function (i) { return i.id === editId; });
+          if (!item) return;
+          var eType = item.entryType === "memo" ? "memo" : "exp";
+          ui.selectedMemoColor = item.color || "";
+          setEntryTypeUI(eType);
+          document.getElementById("itemModalTitle").textContent = eType === "memo" ? "일정 수정" : "체험단 수정";
+          document.getElementById("fStore").value = item.store || "";
+          renderFormPlatforms(item.platform || state.platforms[0] || "기타");
+          document.getElementById("fVisitDate").value = item.visitDate || "";
+          document.getElementById("fVisitTime").value = item.visitTime || "";
+          document.getElementById("fBookedToggle").checked = !!item.reserved;
+          document.getElementById("fDueDate").value = item.dueDate || "";
+          document.getElementById("fAmount").value = item.amount || "";
+          document.getElementById("fLink").value = item.link || "";
+          document.getElementById("fMemo").value = item.memo || "";
+          document.getElementById("deleteItemBtn").style.display = "block";
+        } else {
+          ui.selectedMemoColor = "";
+          setEntryTypeUI("exp");
+          document.getElementById("itemModalTitle").textContent = "새 일정 등록";
+          renderFormPlatforms(state.platforms[0] || "기타");
+          var prefillDate = ui.selectedDate || getTodayStr();
+          document.getElementById("fVisitDate").value = prefillDate;
+          document.getElementById("fVisitTime").value = "";
+          document.getElementById("fBookedToggle").checked = false;
+          document.getElementById("fDueDate").value = addDays(prefillDate, 7);
+          document.getElementById("deleteItemBtn").style.display = "none";
+        }
+        itemFormSnapshot = readItemForm();
+        document.getElementById("itemModal").classList.add("open");
+      }
+
+      function openBookModal(itemId) {
+        var item = state.items.find(function (i) { return i.id === itemId; });
+        if (!item) return;
+        document.getElementById("bookItemId").value = item.id;
+        document.getElementById("bookModalStore").textContent = item.store + " (" + item.platform + ")";
+        document.getElementById("bVisitDate").value = item.visitDate || ui.selectedDate || getTodayStr();
+        document.getElementById("bVisitTime").value = item.visitTime || "";
+        document.getElementById("bookModal").classList.add("open");
+      }
+
+      function moveMonth(delta) {
+        ui.calMonth += delta;
+        if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; }
+        if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; }
+        renderCalendar();
+
+        var grid = document.getElementById("calGrid");
+        grid.classList.remove("slide-left", "slide-right");
+        void grid.offsetWidth;
+        grid.classList.add(delta > 0 ? "slide-left" : "slide-right");
+      }
+
+      function openSyncModal() {
+        document.getElementById("syncCodeInput").value = syncCode;
+        document.getElementById("syncModal").classList.add("open");
+      }
+
+      // 이벤트 연결
+      document.querySelectorAll(".nav-item").forEach(function (btn) {
+        btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+      });
+
+      document.getElementById("chipPending").addEventListener("click", function () {
+        ui.listFilter = "pending";
+        ui.sortBy = "due";
+        switchTab("list");
+      });
+      document.getElementById("chipUnsubmitted").addEventListener("click", function () {
+        ui.listFilter = "visited";
+        ui.sortBy = "due";
+        switchTab("list");
+      });
+
+      document.getElementById("prevMonthBtn").addEventListener("click", function () { moveMonth(-1); });
+      document.getElementById("nextMonthBtn").addEventListener("click", function () { moveMonth(1); });
+      document.getElementById("todayBtn").addEventListener("click", function () {
+        var now = new Date();
+        ui.calYear = now.getFullYear();
+        ui.calMonth = now.getMonth();
+        ui.selectedDate = formatDate(now);
+        renderCalendar();
+      });
+
+      // 달력 좌우 스와이프 (세로 스크롤 및 iOS 뒤로가기 제스처 충돌 방지)
+      var touchStartX = 0, touchStartY = 0, swipeValid = false;
+      var swipeArea = document.getElementById("calendarSwipeArea");
+      swipeArea.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) return;
+        var t = e.touches[0];
+        if (t.clientX < 25) { swipeValid = false; return; }
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        swipeValid = true;
+      }, { passive: true });
+      swipeArea.addEventListener("touchcancel", function () { swipeValid = false; }, { passive: true });
+      swipeArea.addEventListener("touchend", function (e) {
+        if (!swipeValid || e.changedTouches.length !== 1) return;
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        var dy = e.changedTouches[0].clientY - touchStartY;
+        swipeValid = false;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          justSwiped = true;
+          moveMonth(dx < 0 ? 1 : -1);
+          setTimeout(function () { justSwiped = false; }, 180);
+        }
+      }, { passive: true });
+
+      // 달력 날짜 클릭: 일정 있으면 팝업 열기, 없으면 선택 테두리만 이동
+      document.getElementById("calGrid").addEventListener("click", function (e) {
+        if (justSwiped) return;
+        var cell = e.target.closest(".cal-cell");
+        if (!cell) return;
+        ui.selectedDate = cell.dataset.date;
+        var parts = ui.selectedDate.split("-");
+        var cy = Number(parts[0]);
+        var cm = Number(parts[1]);
+        if (cy !== ui.calYear || cm - 1 !== ui.calMonth) {
+          ui.calYear = cy;
+          ui.calMonth = cm - 1;
+        }
+        renderCalendar();
+        openDayModal(ui.selectedDate);
+      });
+
+      document.getElementById("closeDayModal").addEventListener("click", function () {
+        document.getElementById("dayModal").classList.remove("open");
+      });
+      document.getElementById("dayModalAddBtn").addEventListener("click", function () {
+        document.getElementById("dayModal").classList.remove("open");
+        openItemModal(null);
+      });
+
+      // 카드 버튼 & 메모 복사 이벤트 위임
+      document.body.addEventListener("click", function (e) {
+        var copyBtn = e.target.closest("[data-copy-memo]");
+        if (copyBtn) {
+          var targetItem = state.items.find(function (i) { return i.id === copyBtn.getAttribute("data-copy-memo"); });
+          if (targetItem && targetItem.memo) copyText(targetItem.memo);
+          return;
+        }
+
+        var btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        var id = btn.dataset.id;
+        var action = btn.dataset.action;
+        var item = state.items.find(function (i) { return i.id === id; });
+        if (!item) return;
+
+        if (action === "edit") {
+          openItemModal(id);
+        } else if (action === "delete") {
+          confirmDeleteItem(id);
+        } else if (action === "book") {
+          openBookModal(id);
+        } else if (action === "visit") {
+          item.visited = true;
+          item.updatedAt = Date.now();
+          saveState(true);
+          renderAll();
+          showToast("방문 완료! 포스팅 계획에 추가할 수 있어요");
+        } else if (action === "unvisit") {
+          item.visited = false;
+          item.updatedAt = Date.now();
+          saveState(true);
+          renderAll();
+        } else if (action === "review") {
+          item.visited = true;
+          item.reviewDone = true;
+          item.updatedAt = Date.now();
+          saveState(true);
+          renderAll();
+          showToast("리뷰 완료! 수고하셨습니다 🎉");
+        } else if (action === "unreview") {
+          item.reviewDone = false;
+          item.updatedAt = Date.now();
+          saveState(true);
+          renderAll();
+        }
+      });
+
+      document.getElementById("filterBar").addEventListener("click", function (e) {
+        var chip = e.target.closest(".filter-chip");
+        if (!chip) return;
+        ui.listFilter = chip.dataset.filter;
+        renderListTab();
+      });
+
+      // 목록 탭 좌우 스와이프로 필터(전체/예약대기/예약확정/리뷰미제출/마감임박/완료) 전환
+      var listFiltersOrder = ["all", "pending", "booked", "visited", "urgent", "memo", "done"];
+      var listSwipeArea = document.getElementById("tab-list");
+      var listStartX = 0, listStartY = 0, listSwipeValid = false;
+      listSwipeArea.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) return;
+        var t = e.touches[0];
+        if (t.clientX < 25) { listSwipeValid = false; return; }
+        if (e.target.closest(".filter-scroll") || e.target.closest("input") || e.target.closest("select")) {
+          listSwipeValid = false;
+          return;
+        }
+        listStartX = t.clientX;
+        listStartY = t.clientY;
+        listSwipeValid = true;
+      }, { passive: true });
+      listSwipeArea.addEventListener("touchcancel", function () { listSwipeValid = false; }, { passive: true });
+      listSwipeArea.addEventListener("touchend", function (e) {
+        if (!listSwipeValid || e.changedTouches.length !== 1) return;
+        var dx = e.changedTouches[0].clientX - listStartX;
+        var dy = e.changedTouches[0].clientY - listStartY;
+        listSwipeValid = false;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          var curIdx = listFiltersOrder.indexOf(ui.listFilter);
+          if (curIdx === -1) curIdx = 0;
+          var nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+          if (nextIdx < 0 || nextIdx >= listFiltersOrder.length) return;
+          ui.listFilter = listFiltersOrder[nextIdx];
+          renderListTab();
+          var activeChip = document.querySelector('#filterBar .filter-chip.active');
+          if (activeChip && activeChip.scrollIntoView) {
+            activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+          var listEl = document.getElementById("allItemList");
+          listEl.classList.remove("slide-left", "slide-right");
+          void listEl.offsetWidth;
+          listEl.classList.add(dx < 0 ? "slide-left" : "slide-right");
+        }
+      }, { passive: true });
+      document.getElementById("searchInput").addEventListener("input", function (e) {
+        ui.searchQuery = e.target.value.trim();
+        renderListTab();
+      });
+      document.getElementById("sortSelect").addEventListener("change", function (e) {
+        ui.sortBy = e.target.value;
+        renderListTab();
+      });
+
+      document.querySelectorAll(".seg-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          ui.statMode = btn.dataset.mode;
+          renderStatsTab();
+        });
+      });
+      document.getElementById("statPrevBtn").addEventListener("click", function () {
+        if (ui.statMode === "month") {
+          ui.statMonth--;
+          if (ui.statMonth < 0) { ui.statMonth = 11; ui.statYear--; }
+        } else if (ui.statMode === "year") {
+          ui.statYear--;
+        }
+        renderStatsTab();
+      });
+      document.getElementById("statNextBtn").addEventListener("click", function () {
+        if (ui.statMode === "month") {
+          ui.statMonth++;
+          if (ui.statMonth > 11) { ui.statMonth = 0; ui.statYear++; }
+        } else if (ui.statMode === "year") {
+          ui.statYear++;
+        }
+        renderStatsTab();
+      });
+
+      document.getElementById("fabAddBtn").addEventListener("click", function () { openItemModal(null); });
+      document.getElementById("closeItemModal").addEventListener("click", function () {
+        document.getElementById("itemModal").classList.remove("open");
+      });
+      document.getElementById("entryTypeSeg").addEventListener("click", function (e) {
+        var btn = e.target.closest(".type-seg-btn");
+        if (!btn) return;
+        setEntryTypeUI(btn.getAttribute("data-type"));
+      });
+      document.getElementById("memoColorRow").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-memo-color]");
+        if (btn) renderMemoColors(btn.getAttribute("data-memo-color"));
+      });
+      document.getElementById("formPlatformWrap").addEventListener("click", function (e) {
+        var opt = e.target.closest(".plat-opt");
+        if (!opt) return;
+        renderFormPlatforms(opt.dataset.plat);
+      });
+      document.getElementById("dueQuickWrap").addEventListener("click", function (e) {
+        var qBtn = e.target.closest(".quick-day-btn");
+        if (!qBtn) return;
+        var days = Number(qBtn.getAttribute("data-add-days"));
+        var base = document.getElementById("fVisitDate").value || getTodayStr();
+        document.getElementById("fDueDate").value = addDays(base, days);
+      });
+
+      document.getElementById("itemForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var editId = document.getElementById("editItemId").value;
+        var visitDate = document.getElementById("fVisitDate").value;
+        var isReserved = document.getElementById("fBookedToggle").checked;
+
+        var entryType = document.getElementById("fEntryType").value === "memo" ? "memo" : "exp";
+        var isMemo = entryType === "memo";
+        var payload = {
+          entryType: entryType,
+          store: document.getElementById("fStore").value.trim(),
+          color: isMemo ? ui.selectedMemoColor : "",
+          platform: isMemo ? "" : ui.selectedFormPlatform,
+          visitDate: visitDate,
+          visitTime: visitDate ? document.getElementById("fVisitTime").value : "",
+          reserved: isMemo ? false : isReserved,
+          dueDate: isMemo ? "" : document.getElementById("fDueDate").value,
+          amount: isMemo ? 0 : Number(document.getElementById("fAmount").value || 0),
+          link: isMemo ? "" : document.getElementById("fLink").value.trim(),
+          memo: isMemo ? "" : document.getElementById("fMemo").value.trim()
+        };
+
+        var nowTs = Date.now();
+        if (editId) {
+          var idx = state.items.findIndex(function (i) { return i.id === editId; });
+          if (idx > -1) state.items[idx] = Object.assign({}, state.items[idx], payload, { updatedAt: nowTs });
+          showToast("수정되었습니다");
+        } else {
+          state.items.unshift(Object.assign({
+            id: (isMemo ? "memo_" : "exp_") + nowTs + "_" + Math.random().toString(36).slice(2, 6),
+            visited: false,
+            reviewDone: false,
+            publishDate: "",
+            createdAt: nowTs,
+            updatedAt: nowTs
+          }, payload));
+          showToast(
+            isMemo
+              ? "일정이 등록되었습니다"
+              : (visitDate
+                  ? (isReserved ? "예약확정으로 달력에 등록되었습니다" : "미예약 일정으로 달력에 표시되었습니다")
+                  : "예약대기 목록에 저장되었습니다")
+          );
+        }
+
+        if (visitDate) {
+          ui.selectedDate = visitDate;
+          var parts = visitDate.split("-");
+          ui.calYear = Number(parts[0]);
+          ui.calMonth = Number(parts[1]) - 1;
+        }
+
+        saveState(true);
+        document.getElementById("itemModal").classList.remove("open");
+        renderAll();
+      });
+
+      function confirmDeleteItem(id) {
+        askConfirm("이 일정을 삭제할까요?", "삭제", function () {
+          var target = state.items.find(function (i) { return i.id === id; });
+          if (target) {
+            var delTs = Date.now();
+            target.deletedAt = delTs;
+            target.updatedAt = delTs;
+          }
+          saveState(true);
+          document.getElementById("itemModal").classList.remove("open");
+          renderAll();
+          showToast("삭제되었습니다");
+        });
+      }
+      document.getElementById("deleteItemBtn").addEventListener("click", function () {
+        confirmDeleteItem(document.getElementById("editItemId").value);
+      });
+
+      document.getElementById("closeBookModal").addEventListener("click", function () {
+        document.getElementById("bookModal").classList.remove("open");
+      });
+      document.getElementById("bookForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var id = document.getElementById("bookItemId").value;
+        var item = state.items.find(function (i) { return i.id === id; });
+        if (!item) return;
+        item.visitDate = document.getElementById("bVisitDate").value;
+        item.visitTime = document.getElementById("bVisitTime").value;
+        item.reserved = true;
+        item.updatedAt = Date.now();
+        ui.selectedDate = item.visitDate;
+        var parts = item.visitDate.split("-");
+        ui.calYear = Number(parts[0]);
+        ui.calMonth = Number(parts[1]) - 1;
+        saveState(true);
+        document.getElementById("bookModal").classList.remove("open");
+        document.getElementById("dayModal").classList.remove("open");
+        switchTab("calendar");
+        showToast("예약 확정! 달력에 파란색으로 표시되었습니다");
+      });
+
+      document.getElementById("addPlatformBtn").addEventListener("click", function () {
+        var input = document.getElementById("newPlatformInput");
+        var name = input.value.trim();
+        if (!name) return;
+        if (state.platforms.indexOf(name) !== -1) {
+          showToast("이미 있는 플랫폼입니다");
+          return;
+        }
+        state.platforms.push(name);
+        input.value = "";
+        saveState(true);
+        renderSettingsTab();
+        showToast("플랫폼이 추가되었습니다");
+      });
+
+      document.getElementById("platformManageList").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-del-plat]");
+        if (!btn) return;
+        if (state.platforms.length <= 1) {
+          showToast("최소 1개의 플랫폼은 남겨두어야 합니다");
+          return;
+        }
+        var target = btn.getAttribute("data-del-plat");
+        state.platforms = state.platforms.filter(function (p) { return p !== target; });
+        saveState(true);
+        renderSettingsTab();
+      });
+
+      document.getElementById("hideCompletedToggle").addEventListener("change", function (e) {
+        state.settings.hideCompleted = e.target.checked;
+        saveState(true);
+        renderCalendar();
+      });
+
+      document.getElementById("showDueOnCalToggle").addEventListener("change", function (e) {
+        state.settings.showDueOnCalendar = e.target.checked;
+        saveState(true);
+        renderCalendar();
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", function () {
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "체험단캘린더_백업_" + getTodayStr() + ".json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      document.getElementById("importBtn").addEventListener("click", function () {
+        document.getElementById("importFileInput").click();
+      });
+
+      document.getElementById("importFileInput").addEventListener("change", function (e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported.items)) throw new Error();
+            state.items = imported.items;
+            if (Array.isArray(imported.posts)) state.posts = imported.posts;
+            if (Array.isArray(imported.platforms) && imported.platforms.length) {
+              state.platforms = imported.platforms;
+            }
+            if (imported.settings) state.settings = normalizeSettings(imported.settings);
+            saveState(true);
+            renderAll();
+            showToast("백업 데이터를 복원했습니다");
+          } catch (err) {
+            showToast("올바른 백업 파일이 아닙니다");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("resetAllBtn").addEventListener("click", function () {
+        askConfirm("정말 모든 체험단 일정과 포스팅 계획을 삭제할까요?", "계속", function () {
+        askConfirm("클라우드에 백업된 데이터도 함께 비워집니다. 진행할까요?", "모두 삭제", function () {
+        var delTs = Date.now();
+        state.items.forEach(function (i) { if (!i.deletedAt) { i.deletedAt = delTs; i.updatedAt = delTs; } });
+        state.posts.forEach(function (p) { if (!p.deletedAt) { p.deletedAt = delTs; p.updatedAt = delTs; } });
+        saveState(true);
+        document.getElementById("dayModal").classList.remove("open");
+        document.getElementById("postModal").classList.remove("open");
+        renderAll();
+        showToast("모든 데이터가 초기화되었습니다");
+        });
+        });
+      });
+
+      var syncBadgeBtn = document.getElementById("syncBadgeBtn");
+      if (syncBadgeBtn) syncBadgeBtn.addEventListener("click", function () {
+        if (!syncCode) { openSyncModal(); return; }
+        // 오류일 때는 다시 연결, 그 외에는 현재 상태만 알려줌
+        if (document.getElementById("syncDot").classList.contains("error")) { pullFromCloud(true); return; }
+        showToast(document.getElementById("syncText").textContent);
+      });
+      window.addEventListener("offline", function () {
+        if (syncCode) setSyncUI("error", "오프라인 모드");
+      });
+      document.getElementById("openSyncModalBtn").addEventListener("click", openSyncModal);
+      document.getElementById("closeSyncModal").addEventListener("click", function () {
+        document.getElementById("syncModal").classList.remove("open");
+      });
+      document.getElementById("manualSyncBtn").addEventListener("click", function () {
+        if (!syncCode) { openSyncModal(); return; }
+        pullFromCloud(true);
+      });
+      document.getElementById("syncForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var code = document.getElementById("syncCodeInput").value.trim();
+        if (code.length < 4) return;
+        syncCode = code;
+        try {
+          localStorage.setItem(SYNC_CODE_KEY, syncCode);
+        } catch (err) {
+          console.error(err);
+        }
+        document.getElementById("syncModal").classList.remove("open");
+        renderSettingsTab();
+        await pullFromCloud(true);
+      });
+
+      // 포스팅 계획 팝업 이벤트
+      document.getElementById("openPostModalBtn").addEventListener("click", function () {
+        document.getElementById("postDateInput").value = getTodayStr();
+        document.getElementById("postAddForm").classList.add("collapsed");
+        document.getElementById("togglePostAddBtn").textContent = "+ 내돈내산 · 일상글 추가";
+        renderPostModal();
+        document.getElementById("postModal").classList.add("open");
+      });
+      document.getElementById("closePostModal").addEventListener("click", function () {
+        document.getElementById("postModal").classList.remove("open");
+      });
+      document.getElementById("togglePostAddBtn").addEventListener("click", function () {
+        var form = document.getElementById("postAddForm");
+        var isCollapsed = form.classList.toggle("collapsed");
+        this.textContent = isCollapsed ? "+ 내돈내산 · 일상글 추가" : "− 입력창 닫기";
+        if (!isCollapsed) {
+          document.getElementById("postTitleInput").focus();
+        }
+      });
+      document.getElementById("postAddForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var title = document.getElementById("postTitleInput").value.trim();
+        var pubDate = document.getElementById("postDateInput").value;
+        if (!title || !pubDate) return;
+        var nowTs = Date.now();
+        state.posts.unshift({
+          id: "post_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
+          title: title,
+          publishDate: pubDate,
+          done: false,
+          createdAt: nowTs,
+          updatedAt: nowTs
+        });
+        document.getElementById("postTitleInput").value = "";
+        document.getElementById("postAddForm").classList.add("collapsed");
+        document.getElementById("togglePostAddBtn").textContent = "+ 내돈내산 · 일상글 추가";
+        saveState(true);
+        renderAll();
+        showToast("포스팅 계획에 추가되었습니다");
+      });
+      document.getElementById("postModal").addEventListener("click", function (e) {
+        var quickBtn = e.target.closest("[data-assign-exp]");
+        if (quickBtn) {
+          var expId = quickBtn.getAttribute("data-assign-exp");
+          var offset = Number(quickBtn.getAttribute("data-offset") || 0);
+          var item = state.items.find(function (i) { return i.id === expId; });
+          if (item) {
+            item.publishDate = addDays(getTodayStr(), offset);
+            item.updatedAt = Date.now();
+            saveState(true);
+            renderAll();
+            showToast((offset === 0 ? "오늘" : "내일") + " 포스팅으로 배치되었습니다");
+          }
+          return;
+        }
+        var doneBtn = e.target.closest("[data-toggle-post-done]");
+        if (doneBtn) {
+          var targetId = doneBtn.getAttribute("data-toggle-post-done");
+          var kind = doneBtn.getAttribute("data-kind");
+          if (kind === "exp") {
+            var item = state.items.find(function (i) { return i.id === targetId; });
+            if (item) {
+              item.reviewDone = !item.reviewDone;
+              item.visited = true;
+              item.updatedAt = Date.now();
+              saveState(true);
+              renderAll();
+              showToast(item.reviewDone ? "포스팅 & 리뷰 완료 처리되었습니다 🎉" : "완료를 되돌렸습니다");
+            }
+          } else {
+            var post = state.posts.find(function (p) { return p.id === targetId; });
+            if (post) {
+              post.done = !post.done;
+              post.updatedAt = Date.now();
+              saveState(true);
+              renderAll();
+              showToast(post.done ? "포스팅 완료! 🎉" : "완료를 되돌렸습니다");
+            }
+          }
+          return;
+        }
+        var delBtn = e.target.closest("[data-remove-post]");
+        if (delBtn) {
+          var remId = delBtn.getAttribute("data-remove-post");
+          var remKind = delBtn.getAttribute("data-kind");
+          if (remKind === "exp") {
+            var item = state.items.find(function (i) { return i.id === remId; });
+            if (item) {
+              item.publishDate = "";
+              item.updatedAt = Date.now();
+              saveState(true);
+              renderAll();
+              showToast("발행 날짜를 비웠습니다");
+            }
+          } else {
+            var post = state.posts.find(function (p) { return p.id === remId; });
+            if (post) {
+              var delTs = Date.now();
+              post.deletedAt = delTs;
+              post.updatedAt = delTs;
+              saveState(true);
+              renderAll();
+              showToast("목록에서 삭제되었습니다");
+            }
+          }
+        }
+      });
+      document.getElementById("postModal").addEventListener("change", function (e) {
+        var assignInput = e.target.closest("[data-assign-exp-date]");
+        if (assignInput && assignInput.value) {
+          var expId = assignInput.getAttribute("data-assign-exp-date");
+          var item = state.items.find(function (i) { return i.id === expId; });
+          if (item) {
+            item.publishDate = assignInput.value;
+            item.updatedAt = Date.now();
+            saveState(true);
+            renderAll();
+            showToast(assignInput.value.slice(5).replace("-", ".") + " 포스팅으로 배치되었습니다");
+          }
+          return;
+        }
+        var changeInput = e.target.closest("[data-change-post-date]");
+        if (changeInput && changeInput.value) {
+          var cid = changeInput.getAttribute("data-change-post-date");
+          var ckind = changeInput.getAttribute("data-kind");
+          if (ckind === "exp") {
+            var item = state.items.find(function (i) { return i.id === cid; });
+            if (item) {
+              item.publishDate = changeInput.value;
+              item.updatedAt = Date.now();
+              saveState(true);
+              renderAll();
+            }
+          } else {
+            var post = state.posts.find(function (p) { return p.id === cid; });
+            if (post) {
+              post.publishDate = changeInput.value;
+              post.updatedAt = Date.now();
+              saveState(true);
+              renderAll();
+            }
+          }
+        }
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach(function (bd) {
+        bd.addEventListener("click", function (e) {
+          if (e.target !== bd) return;
+          // 작성 중인 내용이 있으면 바깥을 눌러도 바로 닫지 않음
+          if (bd.id === "itemModal" && readItemForm() !== itemFormSnapshot) {
+            askConfirm("작성 중인 내용이 있어요. 저장하지 않고 닫을까요?", "닫기", function () { bd.classList.remove("open"); });
+            return;
+          }
+          bd.classList.remove("open");
+        });
+      });
+
+      // 백그라운드에서 앱 복귀 / 네트워크 복구 시 자동 병합 및 실시간 재연결
+      function handleAppResume(force) {
+        renderAll();
+        if (!syncCode) return;
+        var now = Date.now();
+        if (!force && now - lastPullAt < 3000) return;
+        pullFromCloud(false);
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") {
+          handleAppResume(false);
+        }
+      });
+      window.addEventListener("pageshow", function (e) {
+        if (e.persisted) {
+          handleAppResume(true);
+        }
+      });
+      window.addEventListener("focus", function () {
+        handleAppResume(false);
+      });
+      window.addEventListener("online", function () {
+        handleAppResume(true);
+      });
+
+      // 새 버전 자동 반영: 캐시를 건너뛰고 서버 파일을 받아, 지금 화면과 다르면 새로고침
+      var UPDATE_KEY = "blog_exp_update_try";
+      var lastUpdateCheck = 0;
+      async function checkForUpdate() {
+        if (!/^https?:$/.test(location.protocol) || Date.now() - lastUpdateCheck < 30000) return;
+        lastUpdateCheck = Date.now();
+        try {
+          var res = await fetch(location.href.split("#")[0], { cache: "reload" });
+          if (!res.ok) return;
+          var doc = new DOMParser().parseFromString(await res.text(), "text/html");
+          if (!doc.getElementById("calGrid")) return;
+          var latest = doc.head.innerHTML.trim() + doc.body.innerHTML.trim();
+          if (latest === runningPage) return;
+
+          // 입력 중이거나 창이 열려 있으면 다음에 앱을 열 때 반영
+          var busy = isPushing || document.querySelector(".modal-backdrop.open:not(#syncModal)") ||
+            document.getElementById("syncCodeInput").value !== syncCode &&
+            document.getElementById("syncModal").classList.contains("open");
+          if (busy) { lastUpdateCheck = 0; return; }
+
+          // 같은 버전으로 새로고침이 반복되지 않도록 1시간에 한 번만 시도
+          var sig = 0;
+          for (var i = 0; i < latest.length; i++) sig = (sig * 31 + latest.charCodeAt(i)) | 0;
+          var last = JSON.parse(localStorage.getItem(UPDATE_KEY) || "{}");
+          if (last.sig === sig && Date.now() - last.at < 3600000) return;
+          localStorage.setItem(UPDATE_KEY, JSON.stringify({ sig: sig, at: Date.now() }));
+          location.reload();
+        } catch (e) {
+          console.warn("Update check skipped:", e);
+        }
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") checkForUpdate();
+      });
+      checkForUpdate();
+
+      // 초기 실행 (Firebase 응답 기다리지 않고 즉시 렌더링)
+      loadLocal();
+      renderAll();
+      if (syncCode) {
+        pullFromCloud(false);
+      } else {
+        setTimeout(function () { openSyncModal(); }, 400);
+      }
+    })();
+  </script>
+</body>
+</html>
