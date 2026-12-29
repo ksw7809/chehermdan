@@ -2044,9 +2044,9 @@
       // 일정 색상: hex 글자, bg 박스, bar 막대·점 (저장값은 key, 기본 초록은 빈 값)
       var MEMO_COLORS = [
         { key: "", name: "초록(기본)", hex: "#15803D", bg: "#ECFDF5", bar: "#16A34A" },
-        { key: "red", name: "빨강", hex: "#DC2626", bg: "#FEE9E9", bar: "#EF4444" },
-        { key: "orange", name: "주황", hex: "#C2410C", bg: "#FFEFE2", bar: "#F97316" },
-        { key: "blue", name: "파랑", hex: "#1D4ED8", bg: "#E6EFFF", bar: "#3B82F6" },
+        { key: "red", name: "빨강", hex: "#DC2626", bg: "#FEE9E9", bar: "#EF4444", old: true },
+        { key: "orange", name: "주황", hex: "#C2410C", bg: "#FFEFE2", bar: "#F97316", old: true },
+        { key: "blue", name: "파랑", hex: "#1D4ED8", bg: "#E6EFFF", bar: "#3B82F6", old: true },
         { key: "purple", name: "보라", hex: "#7E22CE", bg: "#F4EAFF", bar: "#A855F7" },
         { key: "pink", name: "분홍", hex: "#DB2777", bg: "#FDE8F3", bar: "#EC4899" },
         { key: "black", name: "검정", hex: "#191F28", bg: "#E7EAEE", bar: "#4E5968" }
@@ -2073,7 +2073,8 @@
       function renderMemoColors(key) {
         var selected = findMemoColor(key);
         ui.selectedMemoColor = selected.key;
-        document.getElementById("memoColorRow").innerHTML = MEMO_COLORS.map(function (c) {
+        // old: 선택지에서는 뺐지만, 이미 그 색으로 저장된 일정은 그대로 표시
+        document.getElementById("memoColorRow").innerHTML = MEMO_COLORS.filter(function (c) { return !c.old; }).map(function (c) {
           var on = c === selected;
           return '<button type="button" class="memo-color-btn ' + (on ? "active" : "") + '" data-memo-color="' + c.key +
             '" style="color:' + c.hex + ";background:" + c.bg + '" aria-label="' + c.name + '" aria-pressed="' + on + '">가</button>';
@@ -2777,7 +2778,4 @@
 
         var periodLabel = ui.statMode === "month"
           ? ui.statYear + "년 " + (ui.statMonth + 1) + "월 총 혜택"
-          : (ui.statMode === "year" ? ui.statYear + "년 연간 총 혜택" : "전체 누적 혜택");
-
-        document.getElementById("statsContent").innerHTML =
-          '<div class="stat-he
+          : (ui.statMode === "year" ? ui.stat
